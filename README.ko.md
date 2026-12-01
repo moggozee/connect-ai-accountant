@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>CONNECT AI LAB</b> · 모두를 위한 AI 교육<br>
-  <a href="https://www.youtube.com/@CONNECT-AI-LAB">YouTube</a> · <a href="https://www.aicitybuilders.com/vibecoding">강의: 비주얼 바이브코딩</a> · <a href="README.md">English</a>
+  <a href="https://wonseokjung.github.io/connect-ai-accountant/"><b>라이브 페이지</b></a> · <a href="https://www.youtube.com/@CONNECT-AI-LAB">YouTube</a> · <a href="https://www.aicitybuilders.com/vibecoding">강의: 비주얼 바이브코딩</a> · <a href="README.md">English</a>
 </p>
 
 # connect-ai-accountant
