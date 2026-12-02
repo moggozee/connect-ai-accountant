@@ -56,6 +56,9 @@
 | `out/<period>/절세전략_세무사질문_<period>.md` | 1인 기업 · 개인+법인 동시 대표 전략 (세율 비교, 급여·사업소득·배당 3대 채널, 건보료 2,000만원 기준, 개인↔법인 세금계산서 5대 서류, 가지급금 점검, 해외 영세율, R&D·IRP·노란우산·감면 질문서) |
 | `out/<period>/자료체크_<period>.md` | the 자료 모으기 checklist: per business, 홈택스 / 카드사 / 은행(카카오뱅크·토스뱅크·케이뱅크) / 간편결제 / 해외매출 / 사진증빙 / 메일, where each comes from, how to get it, 받음 or 아직 |
 | `out/<period>/대시보드_<period>.html` | the dashboard: 12 months of charts (category, trend, per business, card / bank / 현금영수증, fixed vs variable, top merchants, monthly payments, VAT picture, D-day calendar, proof coverage, 증빙 없는 돈). Tabs per business, a white print version, works offline (Apache ECharts inline). Written by `month` and `dashboard` |
+| `out/<period>/경영리포트_<period>.html` | AI CFO Executive Report: readiness score, 4 offline ECharts, AI anomaly/spike detector, recurring SaaS/AI burn table, live interactive 2026 tax-bracket & NHIS 20M simulator, dual-entity 5-doc audit board, 1-click question copy & A4 PDF print. Written by `month` and `cfo` |
+| `out/<period>/구글시트용_<period>.xlsx` | 8-tab Google Sheets executive workbook with live formulas (`=SUM`, `=AVERAGE`, `=IFERROR`, net cashflow), privacy-scanned PASS. Written by `month` and `sheets` |
+| `out/<period>/구글시트_자동차트_<period>.gs` | Companion Google Apps Script that builds `00_대시보드` + 4 live native Google Sheets charts and obsidian×gold styling. Written by `month` and `sheets` |
 | `out/<period>/stage.html` | 10 full-screen scenes of the month (keys 0–9, A, F) |
 | `out/<period>/지출_<period>.csv` | the 지출 sheet as CSV |
 | `out/<period>/빠진자료_<period>.md` | missing files, why, where to get them, where to put them |

@@ -244,7 +244,7 @@ test('install-skill into a temporary home, then remove it', () => {
 
 test('help lists every command and says it never files or sends', () => {
   const r = cli('help');
-  for (const c of ['demo', 'setup', 'init', 'mail-queries', 'hometax', 'handoff', 'import', 'month', 'missing', 'calendar', 'checklist', 'savings', 'strategy', 'package', 'export', 'scan', 'install-skill', 'doctor', 'selfcheck']) assert.match(r.stdout, new RegExp(`npx connect-ai-accountant ${c}\\b`), c);
+  for (const c of ['demo', 'setup', 'init', 'mail-queries', 'hometax', 'handoff', 'import', 'month', 'cfo', 'sheets', 'missing', 'calendar', 'checklist', 'savings', 'strategy', 'package', 'export', 'scan', 'install-skill', 'doctor', 'selfcheck']) assert.match(r.stdout, new RegExp(`npx connect-ai-accountant ${c}\\b`), c);
   assert.match(fs.readFileSync(path.join(KIT, 'skill', 'SKILL.md'), 'utf8'), /Never file, pay, issue or send/);
 });
 
@@ -783,4 +783,68 @@ test('v0.5 dual-entity precision engine: 개인↔법인 세금계산서 대조,
   const kbHand = cli('handoff', 'kb');
   assert.equal(kbHand.status, 0);
   assert.match(kbHand.stdout, /KB국민카드 로그인은 직접 해요/);
+});
+
+// ---- v0.6: Google Sheets + ELDO workbook with live formulas & Apps Script charts + AI CFO Executive Report ----
+
+test('v0.6 xlsx formulas & Google Sheets 8-tab workbook + Apps Script auto-charts + ELDO script', async () => {
+  // Formula cell serialization in xlsx.mjs
+  const fBuf = writeXlsx([{name: '요약', rows: [['항목', '값'], ['A', 100], ['B', 200], [{v: '합계', bold: true}, {f: 'SUM(B2:B3)', v: 300, bold: true}]]}], {theme: 'sheets'});
+  const z = readZip(fBuf);
+  const xml = z.get('xl/worksheets/sheet1.xml').toString('utf8');
+  assert.match(xml, /<f>SUM\(B2:B3\)<\/f><v>300<\/v>/);
+  const back = readXlsx(fBuf);
+  assert.equal(back[0].rows[3][1], '300');
+
+  // End-to-end Google Sheets pack on demo
+  const out = tmp('sheets');
+  assert.equal(cli('demo', '--out', out, '--today', '2026-11-05').status, 0);
+  const sh = cli('sheets', '2026-10', '--ws', out, '--today', '2026-11-05');
+  assert.equal(sh.status, 0, sh.stderr);
+  assert.match(sh.stdout, /8개 탭/);
+  assert.match(sh.stdout, /개인정보 스캔 PASS/);
+  const xlsxPath = path.join(out, 'out', '2026-10', '구글시트용_2026-10.xlsx');
+  const gsPath = path.join(out, 'out', '2026-10', '구글시트_자동차트_2026-10.gs');
+  assert.ok(fs.existsSync(xlsxPath));
+  assert.ok(fs.existsSync(gsPath));
+  const parsed = readXlsx(fs.readFileSync(xlsxPath));
+  assert.deepEqual(parsed.map((s) => s.name), ['01_경영요약', '02_12개월_흐름', '03_카테고리별', '04_부가세_구독', '05_개인법인_전략', '06_지출원장', '07_수입원장', '08_확인필요']);
+  const gs = fs.readFileSync(gsPath, 'utf8');
+  assert.match(gs, /buildConnectAiDashboardCharts/);
+  assert.match(gs, /Charts\.ChartType\.COMBO/);
+  assert.match(gs, /Charts\.ChartType\.PIE/);
+  assert.match(gs, /00_대시보드/);
+
+  // ELDO cloud hand-off requires explicit --yes confirmation
+  const guard = cli('sheets', '2026-10', '--ws', out, '--eldo');
+  assert.equal(guard.status, 0);
+  assert.match(guard.stdout, /--eldo --yes/);
+  const {googleSheetsEldoScript} = await import('../lib/sheets.mjs');
+  const eldoCode = googleSheetsEldoScript({title: '테스트 시트', xlsxPath, gsPath});
+  assert.match(eldoCode, /docs\.google\.com\/spreadsheets/);
+  assert.match(eldoCode, /task\.handOff/);
+  assert.match(eldoCode, /task\.done/);
+});
+
+test('v0.6 AI CFO Executive Report: readiness score, anomaly radar, offline charts, 2026 interactive simulator', async () => {
+  const out = tmp('cfo');
+  assert.equal(cli('demo', '--out', out, '--today', '2026-11-05').status, 0);
+  const r = cli('cfo', '2026-10', '--ws', out, '--today', '2026-11-05');
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /AI CFO 경영 리포트/);
+  assert.match(r.stdout, /완성도 \d+\/100/);
+  assert.match(r.stdout, /AI 이상 지출 · 증빙 우선 감지/);
+  const htmlPath = path.join(out, 'out', '2026-10', '경영리포트_2026-10.html');
+  assert.ok(fs.existsSync(htmlPath));
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.ok(!/<script[^>]+src=/i.test(html), 'CFO report works 100% offline');
+  assert.match(html, /window\.__CFO__=/);
+  assert.match(html, /2026 공식 세율 구간 참고 시뮬레이터/);
+  assert.match(html, /국민건강보험법 제69조/);
+  assert.match(html, /특수관계인 감사 보드/);
+  assert.match(html, /A4 PDF 인쇄/);
+  assert.match(html, /구글시트용_2026-10\.xlsx/);
+  assert.match(html, /가상 예시 데이터/);
+  assert.doesNotMatch(html, /절세액|아낄 수 있|줄어듭니다|돌려받|절세 보장|무조건|확실히/);
+  assert.ok(!html.includes(os.homedir()) && !html.includes(out), 'no personal paths in CFO report');
 });

@@ -41,7 +41,9 @@ const HELP = `
   npx ${KIT_NAME} gather --ask                 the questions to ask the owner first (businesses, cards, banks, easy pay, period)
   npx ${KIT_NAME} sources                      where the data comes from: 홈택스, card / bank excel, 카카오뱅크 PDF, mail receipts, photos (no login by the AI)
   npx ${KIT_NAME} import                       read everything in inbox/: card, bank, 카카오뱅크 PDF, 홈택스 exports, .eml, pdf, receipt & 경조사 photos
-  npx ${KIT_NAME} month <period>               the monthly close: 비용표.xlsx, 확인할 것, 빠진 자료, 전략 질문서, desk page
+  npx ${KIT_NAME} month <period>               the monthly close: 비용표.xlsx, 확인할 것, 빠진 자료, 전략 질문서, AI CFO 리포트, 구글 시트용 파일
+  npx ${KIT_NAME} cfo <period> --open          AI CFO Executive Report: 12-month charts, anomaly radar, 2026 개인+법인 simulator, A4 PDF print
+  npx ${KIT_NAME} sheets <period> [--eldo]     Google Sheets executive workbook (8 tabs, live formulas) + Apps Script auto-charts + ELDO sync
   npx ${KIT_NAME} dashboard <period> --open    the analytics page: 12 months of charts, categories, subscriptions, VAT picture, D-day, 증빙 없는 돈
   npx ${KIT_NAME} missing <period>             only the list of files still missing, and where to get each one
   npx ${KIT_NAME} calendar <year>              VAT / income / corporate tax deadlines, plus an .ics for your calendar
@@ -96,7 +98,9 @@ function printClose(c) {
   log(`  점검표     ${shown(c.checklistMd)}`);
   if (c.strategyMd) log(`  절세 전략  ${shown(c.strategyMd)}` + dimmed('  개인+법인 전략 · 세무사 질문서'));
   log(`  한눈에     ${shown(c.html)}`);
+  if (c.cfoReport) log(`  경영리포트 ${shown(c.cfoReport)}` + dimmed('  AI CFO 리포트 · 이상 지출 · 2026 구간 시뮬레이터 · A4 PDF 인쇄'));
   if (c.dashboard) log(`  대시보드   ${shown(c.dashboard)}` + dimmed('  12개월 그래프 · 인쇄용 밝게 버튼'));
+  if (c.sheetsXlsx) log(`  구글 시트  ${shown(c.sheetsXlsx)}` + dimmed('  수식 8탭 + 자동 차트(.gs) · ELDO로 열기: sheets ' + c.label + ' --eldo'));
 }
 
 async function main() {
@@ -297,7 +301,9 @@ async function main() {
       log('');
       log(`  ${gold('Demo done')} 가상 예시 데이터 (개인사업자 하나, 법인 하나, 2026년 10월). Open these:`);
       log(`  한눈에      ${shown(r.close.html)}`);
+      if (r.close.cfoReport) log(`  경영리포트  ${shown(r.close.cfoReport)}` + dimmed('  AI CFO 리포트 · 이상 지출 · 2026 시뮬레이터 · A4 인쇄'));
       log(`  대시보드    ${shown(r.close.dashboard)}` + dimmed('  12개월 그래프, 카테고리, 구독, 부가세 그림, D-day'));
+      if (r.close.sheetsXlsx) log(`  구글 시트   ${shown(r.close.sheetsXlsx)}` + dimmed('  수식 8탭 + 자동 차트 Apps Script (.gs)'));
       log(`  무대        ${shown(r.stage.file)}` + dimmed('  (장면 10개, 키 0–9 · 촬영용)'));
       log(`  비용표      ${shown(r.close.xlsx)}` + dimmed('  검정 화면용'));
       log(`  인쇄용      ${shown(r.close.xlsxPrint)}` + dimmed('  흰 바탕, 세무사님께'));
@@ -506,6 +512,60 @@ async function main() {
       for (const r of [a.read.trend, a.read.cat, a.read.subs, a.read.calendar]) log(dimmed('  ' + r));
       log(`  대시보드  ${shown(d.file)}` + dimmed('  인쇄용 밝게 버튼, 사업체별 탭'));
       if (flag('open')) await openFile(d.file);
+      return;
+    }
+    case 'cfo':
+    case 'report': {
+      hello();
+      const ws = workspace();
+      if (!pos[1]) throw new Error('Which period? e.g. cfo 2026-10 --open');
+      const {close} = await import('../lib/report.mjs');
+      const {won} = await import('../lib/parse.mjs');
+      const c = close(ws, pos[1], {today: today()});
+      const d = c.cfoData;
+      log(`  ${gold(d.title + ' AI CFO 경영 리포트')}  완성도 ${gold(d.health.score + '/100 (' + d.health.grade + ')')} · 지출 ${won(d.kpi.total)}원 · 입금 ${won(d.kpi.income)}원 · 순현금흐름 ${(d.kpi.netMonth >= 0 ? '+' : '') + won(d.kpi.netMonth)}원`);
+      if (d.anomalies.length) {
+        log('');
+        log(`  ${gold('AI 이상 지출 · 증빙 우선 감지')} (${d.anomalies.length}건)`);
+        for (const a of d.anomalies) log(`     ${a.severity === 'high' ? 'FIX ' : dimmed('LOOK')} ${a.title}  ${dimmed(a.detail)}`);
+      }
+      log('');
+      log(`  경영 리포트  ${shown(c.cfoReport)}` + dimmed('  12개월 차트 · 2026 구간 시뮬레이터 · 세무사 질문 복사 · A4 PDF 인쇄'));
+      if (c.sheetsXlsx) log(`  구글 시트용  ${shown(c.sheetsXlsx)}` + dimmed('  수식 8탭 · ELDO로 열기: sheets ' + pos[1] + ' --eldo'));
+      if (flag('open')) await openFile(c.cfoReport);
+      return;
+    }
+    case 'sheets': {
+      hello();
+      const ws = workspace();
+      if (!pos[1]) throw new Error('Which period? e.g. sheets 2026-10 [--eldo]');
+      const {close} = await import('../lib/report.mjs');
+      const {openGoogleSheetsInEldo} = await import('../lib/sheets.mjs');
+      const {loadConfig} = await import('../lib/workspace.mjs');
+      const c = close(ws, pos[1], {today: today()});
+      const pk = c.sheetsMeta;
+      log(`  ${gold('Google Sheets 경영 워크북')}  ${pk.tabCount}개 탭 (${pk.sheetNames.join(' · ')})`);
+      log(`  라이브 수식  ${gold(String(pk.formulaCount) + '개')}  ·  개인정보 스캔 ${pk.leaks.length ? 'FIX (' + pk.leaks.length + '건)' : gold('PASS')}`);
+      log(`  엑셀 파일    ${shown(pk.xlsxFile)}`);
+      log(`  자동 차트    ${shown(pk.gsFile)}` + dimmed('  Apps Script: 00_대시보드 + 4종 네이티브 구글 시트 차트 자동 생성'));
+      log('');
+      log(dimmed('  구글 시트 반영: 구글 시트 [파일 → 가져오기 → 업로드]로 위 .xlsx 를 올린 뒤, [확장 프로그램 → Apps Script]에 .gs 를 붙여 넣고 실행하세요.'));
+      if (flag('eldo')) {
+        if (!flag('yes')) {
+          log('');
+          log(`  ${gold('클라우드 확인')}  구글 시트는 구글 계정에 올라가요. 개인정보 스캔이 PASS인 파일만 열며, 실행하려면 ${gold('--eldo --yes')} 를 붙여 주세요.`);
+          return;
+        }
+        const cfg = loadConfig(ws);
+        const res = openGoogleSheetsInEldo(pk, {config: cfg});
+        log('');
+        if (res.opened) {
+          if (res.state === 'login-handoff') log(`  ${gold('ELDO 로그인 부탁')}  구글 로그인 화면을 열었어요. 로그인 후 "됐어요"라고 말해 주세요.`);
+          else log(`  ${gold('ELDO 열림')}  구글 시트가 열렸어요 (${res.url || 'sheets.new'}). 위 .xlsx 를 [파일 → 가져오기]로 올려 바로 차트화하세요.`);
+        } else {
+          log(`  ${dimmed('ELDO 미실행')}  ${res.message}`);
+        }
+      }
       return;
     }
     case 'stage': {

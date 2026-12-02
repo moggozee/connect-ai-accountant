@@ -17,6 +17,12 @@ npx github:wonseokjung/connect-ai-accountant install-skill
 
 Paste that line into your agent's chat (Claude Code, Codex, Antigravity, Cursor) and ask it to install. Then open a new chat and say: "Close last month for me. Receipts, card, 홈택스, and a package for my tax accountant." Node.js 20 or newer is all you need. No API key, no npm packages.
 
+<p align="center"><img src="docs/shots/cfo_report.jpg" width="100%" alt="AI CFO Executive Report — 12-month cashflow, categories, solo vs corp, VAT bridge"></p>
+<p align="center"><sub><b>NEW v0.6 · AI CFO Executive Report</b> (invented sample data): bookkeeping readiness score, 4 offline ECharts charts, 1-click question copy, A4 PDF print, plus an <b>8-tab live-formula Google Sheets workbook (.xlsx) + Apps Script auto-chart builder (.gs)</b>.</sub></p>
+
+<p align="center"><img src="docs/shots/cfo_sim.jpg" width="100%" alt="AI Anomaly Radar, interactive 2026 official tax bracket simulator, and dual-entity audit board"></p>
+<p align="center"><sub><b>AI Anomaly Radar · Interactive 2026 Tax Bracket Simulator · Dual-Entity Audit Board</b>: flags spend spikes and recurring SaaS/AI burn automatically, and lets you slide corp salary, sole-prop income, and dividend against official 2026 brackets and the NHIS 20M KRW extra-income threshold before meeting your 세무사.</sub></p>
+
 <p align="center"><img src="docs/shots/desk_top.jpg" width="100%" alt="The monthly close page on invented sample data"></p>
 <p align="center"><sub>The one-page monthly close on invented sample data: a sole proprietorship and a corporation, one month. The three tiles on top: what to check, what is missing, what goes to your tax accountant.</sub></p>
 
@@ -32,6 +38,8 @@ Paste that line into your agent's chat (Claude Code, Codex, Antigravity, Cursor)
 
 | | |
 |---|---|
+| **AI CFO Executive Report (`cfo`)** | Offline executive HTML report (`경영리포트_<period>.html`) with a transparent 0–100 bookkeeping readiness score, 4 interactive ECharts charts (12-month cashflow, categories, solo vs corp, VAT bridge), **AI Anomaly & Spike Radar**, recurring AI/SaaS burn table, **interactive 2026 official tax-bracket & NHIS 20M threshold simulator**, dual-entity 5-doc audit board, 1-click accountant question copy, and A4 PDF print mode |
+| **Google Sheets + ELDO (`sheets`)** | Generates an 8-tab Google Sheets executive workbook (`구글시트용_<period>.xlsx`) packed with live `=SUM`, `=AVERAGE`, `=IFERROR`, and net cashflow formulas plus a 1-click **Apps Script (`구글시트_자동차트_<period>.gs`)** that creates `00_대시보드` with 4 native live Google Sheets charts — privacy-scanned PASS and opened straight in your logged-in ELDO browser (`sheets <period> --eldo --yes`) |
 | **Guided Onboarding (`setup`)** | On first launch in your coding agent, it interviews you step by step: country (`KR` default or global), sole proprietorship / 1-person corporation / **dual-entity (개인+법인)**, director salary & intercompany billing, cards (홈택스 registered or not), banks (including app-only banks like **KakaoBank, TossBank, K-Bank**), easy-pay, overseas payout platforms (YouTube, Stripe, Polar, PayPal, Wise), receipt & ceremony photos, and tax profile — then builds a validated `accountant.json` and per-entity `inbox/` folders automatically |
 | **ELDO Browser & 홈택스** | Opens 홈택스, Gmail, Naver Mail and card/bank portals inside an isolated gold-framed [ELDO Browser](https://eldobrowser.com) space (`handoff hometax --open`) and pauses at the login screen (`task.handOff()`). You log in yourself; after you say "됐어요", it only searches and downloads lists |
 | **KakaoBank PDF, 23 Layouts & Photo OCR** | Parses **KakaoBank Korean PDF statements** directly into verified bank rows (direction & running-balance checked) while keeping the original PDF for your tax accountant. Reads `.xls` (Excel 97 or HTML-as-xls), `.xlsx`, CSV, EUC-KR, 23 named layouts (KB, 현대, 삼성, 신한, 롯데, 하나, BC, IBK, 카카오뱅크, 토스뱅크, 케이뱅크, 우리, 농협, 뱅크샐러드, Stripe, PayPal, Wise, 홈택스), plus Korean OCR for **paper receipt photos, transfer screenshots, and wedding/funeral invitations (경조사 20만원 proof)** |

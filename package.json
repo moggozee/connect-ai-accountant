@@ -1,7 +1,7 @@
 {
   "name": "connect-ai-accountant",
-  "version": "0.5.0",
-  "description": "세무회계 AI 에이전트: the AI bookkeeping and tax-prep agent for Korean solo founders (개인사업자, 1인 법인, and dual-entity 개인+법인 founders). Interactive onboarding (country, entities, cards, KakaoBank/TossBank/K-Bank, foreign platforms, receipt & ceremony photos), ELDO browser login hand-off for 홈택스 and mail, KakaoBank PDF & multi-bank/card/global CSV parsing, dual-entity intercompany tax-invoice matching & 가지급금 detection, 30 sourced 2026 Korean tax rules, legal tax-saving strategy brief for your 세무사, 12-month offline dashboard, and a privacy-checked zip per business. Never files, pays, issues or sends.",
+  "version": "0.6.0",
+  "description": "세무회계 AI 에이전트: the AI CFO & bookkeeping agent for Korean solo founders (개인사업자, 1인 법인, and dual-entity 개인+법인 founders). Guided onboarding, ELDO browser login hand-off for 홈택스, mail and Google Sheets (8-tab live-formula workbook + Apps Script auto-charts), KakaoBank PDF & 23 bank/card/global CSV parsers, receipt & 경조사 photo OCR, AI anomaly radar, dual-entity intercompany matching & 가지급금 detection, offline Executive CFO Report with interactive 2026 tax-bracket simulator, 30 sourced 2026 Korean tax rules, and a privacy-checked zip per business. Never files, pays, issues or sends.",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "author": "CONNECT AI LAB",
