@@ -290,7 +290,7 @@ test('paths on screen: relative under the current folder, ~ under home, whole on
   const {shown, maskPaths} = await import('../lib/show.mjs');
   assert.equal(shown('/a/b/c.txt', {cwd: '/a', home: '/h'}), 'b/c.txt');
   assert.equal(shown('/h/x/y', {cwd: '/a', home: '/h'}), '~/x/y');
-  assert.equal(shown('/h/x/y', {cwd: '/a', home: '/h', full: true}), '/h/x/y');
+  assert.equal(shown('/h/x/y', {cwd: '/a', home: '/h', full: true}), path.resolve('/h/x/y'));
   assert.equal(shown('/a', {cwd: '/a', home: '/h'}), '.');
   assert.equal(maskPaths('No accountant.json in /home/someone/acc.', {home: '/nowhere'}), 'No accountant.json in ~/acc.');
   const d = cli('doctor');
