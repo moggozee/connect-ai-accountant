@@ -46,18 +46,35 @@ The animated pixel set in `assets/songsang/` (with `songsang.json` in CONNECT AI
 6. **Real data stays on this computer.** Keep it in the workspace (it has a `.gitignore` of `*`). Never paste full card, account or resident registration numbers into chat; the kit keeps the last 4 digits. `ACCT scan <folder>` before anything is shared.
 7. **On camera, sample data only.** If the user says they are recording (촬영, 녹화, 라이브), use `ACCT demo` data, never open their real mail, 홈택스, card or bank, and at every hand-off remind them to pause the recording while they log in. Paths are printed relative or with `~`; keep it that way (do not pass `--full-paths`).
 
+## ELDO-First Automation (`ACCT eldo <action>`) — Everything runs inside ELDO!
+
+**ELDO Browser (`https://eldobrowser.com`) is the primary workspace for every browser step** — no external API keys, no separate Google Sheets plugins needed, zero manual copy-paste! Every command runs inside a gold-framed ELDO space (`CAB_AGENT=accountant`), shows a live Korean step plan, uses **`await task.askHuman(reason)`** whenever the human must log in or grant 1-time permission (so clicking `Done` in ELDO resumes automatically without typing "됐어요" in chat!), and ALWAYS finishes with **`await task.done()`** so result tabs stay cleanly open for the user.
+
+| Command | What ELDO does automatically |
+|---|---|
+| `ACCT eldo demo` | Runs the demo and opens the 3-tab AI CFO Cockpit (`경영리포트`, `월 마감`, `12개월 대시보드`) live in ELDO |
+| `ACCT eldo hometax <period> [--entity <id>]` | Opens 홈택스 in ELDO → pauses via `askHuman()` for human certificate/간편인증 login → confirms login and pre-fills 목록조회 search (read & download only, never 신고/납부/발급!) |
+| `ACCT eldo mail <period> [--provider gmail\|naver]` | Opens Gmail or Naver Mail in ELDO → pauses via `askHuman()` only if signed out → automatically searches the period's receipt & overseas invoice query |
+| `ACCT eldo card <kb\|shinhan\|hyundai\|samsung\|lotte\|hana\|bc>` | Opens the card company portal in ELDO with `askHuman()` login hand-off |
+| `ACCT eldo bank <kb_bank\|shinhan_bank\|woori\|hana_bank\|ibk\|nh\|kakaobank_guide>` | Opens the bank portal or KakaoBank guide in ELDO with `askHuman()` login hand-off |
+| `ACCT eldo sheets <period> --yes` | After privacy scan PASS and user OK: opens `sheets.new` in ELDO → handles Google login via `askHuman()` if needed → sets sheet title → opens `확장 프로그램 → Apps Script` → pastes & runs `구글시트_올인원_<period>.gs` → auto-creates **8 live-formula tabs + `00_대시보드` + 4 live native Google Sheets charts** + opens AI CFO Report on tab 2! |
+| `ACCT eldo cfo <period>` | Opens the 3-tab AI CFO Executive Suite (`경영리포트_<period>.html` + `index.html` + `대시보드_<period>.html`) inside ELDO |
+| `ACCT eldo all <period> --yes` | One-command close: `import` → `month` → ELDO auto-builds the live Google Sheet (8 formula tabs + 4 charts) + opens AI CFO Report side-by-side! |
+
+When running any command containing `task.askHuman(...)` (`eldo hometax`, `eldo mail`, `eldo sheets --yes`, `eldo card`, `eldo bank`, `handoff <site> --open`), run it with a long timeout (5–10 min) or in the background so clicking `Done` in ELDO wakes and continues automatically!
+
 ## The login hand-off (the only time the browser goes to the user)
 
-`ACCT handoff <hometax|gmail|naver|card|bank>` prints the same five steps for each site. With ELDO running, `ACCT handoff hometax --open` (or `gmail`, `naver`, `kb`, `shinhan`, `hyundai`, `samsung`, `lotte`, `hana`, `woori`, `ibk`, `nh`, `kakaobank_guide`) directly opens the site in a new gold-framed ELDO space and pauses with `task.handOff()`! Do exactly this:
+`ACCT handoff <hometax|gmail|naver|card|bank>` prints the same five steps for each site. With ELDO running, `ACCT handoff hometax --open` (or `ACCT eldo hometax <period>`) directly opens the site in a new gold-framed ELDO space and pauses with `await task.askHuman(...)`! Do exactly this:
 
-1. **Open** the site in the user's browser: **ELDO first** (https://eldobrowser.com, `ACCT handoff <site> --open` or `CAB_AGENT=accountant eldo nodejs`, in a new gold-framed space named for the job, such as `세무회계 AI 에이전트 · 홈택스 · 2026-10`), Ego Lite via the `ego-browser` skill, or the user's Chrome. Stop at the login screen. Do not click any login method.
+1. **Open** the site in the user's browser: **ELDO first** (https://eldobrowser.com, `ACCT eldo <hometax|mail|card|bank|sheets>` or `ACCT handoff <site> --open`, in a new gold-framed space using `taskSpace`), Ego Lite via the `ego-browser` skill, or the user's Chrome. Stop at the login screen. Do not click any login method.
 2. **Stop and say** (this exact sentence, with the site name): "홈택스 로그인 화면 열어 뒀어요. 로그인은 직접 해 주세요. 다 되면 '됐어요' 라고 말해 주시면 이어서 할게요."
-   In ELDO or Ego Lite: call `await task.handOff()` and end the round. Do not wait in a loop, do not take a screenshot while they type.
+   In ELDO: call `await task.askHuman(...)` inside the running script so clicking `Done` in ELDO resumes immediately without typing in chat. (In Ego Lite: call `await task.handOff()` and end the round.) Do not take a screenshot while they type.
 3. **The user logs in** (인증서, 간편인증, 아이디, 2단계 인증). For 홈택스 with two businesses (개인사업자 + 법인): one login per business; ask which business they are in now.
-4. **Only after the user says 됐어요** (or the same in other words; with two businesses, ask which one if they did not say), continue. In ELDO take the same space back (`takeOverTaskSpace(<its id>)`; the user may also press Done in the gold banner). In Ego Lite resume the same space (`takeOverTaskSpace`, then `task.userPage()`; adopt it if it is unmanaged). Never take over a space you did not make.
+4. **Only after the user clicks Done in ELDO or says 됐어요** (with two businesses, ask which one if they did not say), continue. Never take over a space you did not make.
 5. **Check you are logged in by looking** (a 로그아웃 button, the user's menu). Then read and download only: the lists from `ACCT hometax`, or the searches from `ACCT mail-queries <period>`. Put files in `inbox/<business id>/`.
 
-When the downloads are done, list the files you saved and say "로그아웃은 직접 해 주세요".
+When the downloads are done, list the files you saved, call `await task.done()` (keep tabs open), and say "로그아웃은 직접 해 주세요".
 
 Go back to step 2 whenever: the login expires, a page you did not expect or a pop-up appears, an extra verification / CAPTCHA / consent window appears, or a submit, pay or issue button is the next step. Stop at once when the user says 멈춰. Never route around it.
 Do not read the user's name, 사업자번호, balances or other personal details back into the chat unless they ask.

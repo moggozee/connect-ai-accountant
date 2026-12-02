@@ -244,7 +244,7 @@ test('install-skill into a temporary home, then remove it', () => {
 
 test('help lists every command and says it never files or sends', () => {
   const r = cli('help');
-  for (const c of ['demo', 'setup', 'init', 'mail-queries', 'hometax', 'handoff', 'import', 'month', 'cfo', 'sheets', 'missing', 'calendar', 'checklist', 'savings', 'strategy', 'package', 'export', 'scan', 'install-skill', 'doctor', 'selfcheck']) assert.match(r.stdout, new RegExp(`npx connect-ai-accountant ${c}\\b`), c);
+  for (const c of ['demo', 'eldo', 'setup', 'init', 'mail-queries', 'hometax', 'handoff', 'import', 'month', 'cfo', 'sheets', 'missing', 'calendar', 'checklist', 'savings', 'strategy', 'package', 'export', 'scan', 'install-skill', 'doctor', 'selfcheck']) assert.match(r.stdout, new RegExp(`npx connect-ai-accountant ${c}\\b`), c);
   assert.match(fs.readFileSync(path.join(KIT, 'skill', 'SKILL.md'), 'utf8'), /Never file, pay, issue or send/);
 });
 
@@ -775,14 +775,21 @@ test('v0.5 dual-entity precision engine: 개인↔법인 세금계산서 대조,
   assert.equal(pk.status, 0, pk.stderr + pk.stdout);
   assert.ok(fs.existsSync(path.join(ws, 'out', '세무사_전달_주식회사_넥스트랩_2026-10', '05_절세전략_세무사질문.md')));
 
-  // ELDO handoff script generator & company shortcut
-  const {handoffScript} = await import('../lib/eldo.mjs');
-  const sc = handoffScript({siteName: '홈택스', url: 'https://www.hometax.go.kr', spaceTitle: '세무회계 AI 에이전트 · 홈택스', stopMessage: '로그인은 직접 해 주세요'});
-  assert.match(sc, /createTaskSpace/);
-  assert.match(sc, /task\.handOff/);
+  // ELDO handoff script generator (real ELDO taskSpace + task.askHuman + task.done API) & company shortcut
+  const {handoffScript, hometaxEldoScript, mailEldoScript, cfoSuiteEldoScript} = await import('../lib/eldo.mjs');
+  const sc = handoffScript({siteName: '홈택스', url: 'https://www.hometax.go.kr', spaceName: 'accountant-hometax', stopMessage: '로그인은 직접 해 주세요'});
+  assert.match(sc, /taskSpace/);
+  assert.match(sc, /task\.askHuman/);
+  assert.match(sc, /task\.done/);
+  assert.match(hometaxEldoScript({period: '2026-10', entityName: '샘플스튜디오', entityId: 'solo'}), /hometax\.go\.kr/);
+  assert.match(mailEldoScript({period: '2026-10', provider: 'gmail'}), /mail\.google\.com/);
+  assert.match(cfoSuiteEldoScript({period: '2026-10', cfoHtml: '/tmp/a.html', deskHtml: '/tmp/b.html'}), /task\.plan/);
   const kbHand = cli('handoff', 'kb');
   assert.equal(kbHand.status, 0);
   assert.match(kbHand.stdout, /KB국민카드 로그인은 직접 해요/);
+  const eldoHelp = cli('eldo');
+  assert.equal(eldoHelp.status, 0);
+  assert.match(eldoHelp.stdout, /eldo sheets/);
 });
 
 // ---- v0.6: Google Sheets + ELDO workbook with live formulas & Apps Script charts + AI CFO Executive Report ----
@@ -805,8 +812,10 @@ test('v0.6 xlsx formulas & Google Sheets 8-tab workbook + Apps Script auto-chart
   assert.match(sh.stdout, /개인정보 스캔 PASS/);
   const xlsxPath = path.join(out, 'out', '2026-10', '구글시트용_2026-10.xlsx');
   const gsPath = path.join(out, 'out', '2026-10', '구글시트_자동차트_2026-10.gs');
+  const aioPath = path.join(out, 'out', '2026-10', '구글시트_올인원_2026-10.gs');
   assert.ok(fs.existsSync(xlsxPath));
   assert.ok(fs.existsSync(gsPath));
+  assert.ok(fs.existsSync(aioPath));
   const parsed = readXlsx(fs.readFileSync(xlsxPath));
   assert.deepEqual(parsed.map((s) => s.name), ['01_경영요약', '02_12개월_흐름', '03_카테고리별', '04_부가세_구독', '05_개인법인_전략', '06_지출원장', '07_수입원장', '08_확인필요']);
   const gs = fs.readFileSync(gsPath, 'utf8');
@@ -814,15 +823,21 @@ test('v0.6 xlsx formulas & Google Sheets 8-tab workbook + Apps Script auto-chart
   assert.match(gs, /Charts\.ChartType\.COMBO/);
   assert.match(gs, /Charts\.ChartType\.PIE/);
   assert.match(gs, /00_대시보드/);
+  const aio = fs.readFileSync(aioPath, 'utf8');
+  assert.match(aio, /buildConnectAiAllInOne/);
+  assert.match(aio, /CONNECT_AI_DATA/);
+  assert.match(aio, /=SUM\(/);
 
   // ELDO cloud hand-off requires explicit --yes confirmation
   const guard = cli('sheets', '2026-10', '--ws', out, '--eldo');
   assert.equal(guard.status, 0);
   assert.match(guard.stdout, /--eldo --yes/);
   const {googleSheetsEldoScript} = await import('../lib/sheets.mjs');
-  const eldoCode = googleSheetsEldoScript({title: '테스트 시트', xlsxPath, gsPath});
-  assert.match(eldoCode, /docs\.google\.com\/spreadsheets/);
-  assert.match(eldoCode, /task\.handOff/);
+  const eldoCode = googleSheetsEldoScript({period: '2026-10', title: '테스트 시트', xlsxPath, gsPath, allInOnePath: aioPath});
+  assert.match(eldoCode, /sheets\.new/);
+  assert.match(eldoCode, /#docs-extensions-menu/);
+  assert.match(eldoCode, /Apps Script/);
+  assert.match(eldoCode, /task\.askHuman/);
   assert.match(eldoCode, /task\.done/);
 });
 

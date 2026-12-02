@@ -9,7 +9,7 @@ import {banner, gold, dimmed} from '../lib/banner.mjs';
 import {shown, maskPaths, setFullPaths} from '../lib/show.mjs';
 
 const argv = process.argv.slice(2);
-const VALUE_FLAGS = ['character', 'format', 'ws', 'entity', 'kind', 'direction', 'ics', 'withholding', 'out', 'agent', 'dir', 'name', 'type', 'year', 'today', 'preset', 'answers', 'from-json', 'url', 'period', 'country'];
+const VALUE_FLAGS = ['character', 'format', 'ws', 'entity', 'kind', 'direction', 'ics', 'withholding', 'out', 'agent', 'dir', 'name', 'type', 'year', 'today', 'preset', 'answers', 'from-json', 'url', 'period', 'country', 'provider'];
 const flag = (n) => argv.includes('--' + n);
 const opt = (n, d = null) => {
   const i = argv.indexOf('--' + n);
@@ -30,6 +30,11 @@ function hello() {
 
 const HELP = `
   npx ${KIT_NAME} demo                         try it on invented sample data (two businesses, one month)
+  npx ${KIT_NAME} eldo <action>                run EVERYTHING inside ELDO browser (gold frame, auto-resume askHuman, keeps tabs open):
+                                               eldo demo  |  eldo hometax <period>  |  eldo mail <period> [--provider gmail|naver]
+                                               eldo card <kb|shinhan|hyundai|samsung|lotte|hana>  |  eldo bank <woori|ibk|nh|kakaobank_guide>
+                                               eldo sheets <period> --yes (auto-builds 8 formula tabs + 4 live Google Sheets charts + CFO tab)
+                                               eldo cfo <period> (3-tab AI CFO Cockpit)  |  eldo all <period> [--yes]
   npx ${KIT_NAME} setup <folder>               guided onboarding interview: country, 개인/법인/개인+법인, cards, banks (카카오뱅크 등), foreign platforms
                                                --ask [--json]  |  --preset dual-kr|solo-kr|corp-kr|global  |  --answers <json>  |  --from-json <file>
   npx ${KIT_NAME} init <folder>                make your workspace: accountant.json + inbox/ (real data stays on this computer)
@@ -547,26 +552,129 @@ async function main() {
       log(`  ${gold('Google Sheets 경영 워크북')}  ${pk.tabCount}개 탭 (${pk.sheetNames.join(' · ')})`);
       log(`  라이브 수식  ${gold(String(pk.formulaCount) + '개')}  ·  개인정보 스캔 ${pk.leaks.length ? 'FIX (' + pk.leaks.length + '건)' : gold('PASS')}`);
       log(`  엑셀 파일    ${shown(pk.xlsxFile)}`);
-      log(`  자동 차트    ${shown(pk.gsFile)}` + dimmed('  Apps Script: 00_대시보드 + 4종 네이티브 구글 시트 차트 자동 생성'));
+      log(`  올인원 스크립트 ${shown(pk.allInOneFile)}` + dimmed('  ELDO가 구글 시트에 8탭+수식+00_대시보드+4종 차트 자동 생성'));
+      log(`  차트 스크립트 ${shown(pk.gsFile)}` + dimmed('  엑셀 직접 업로드 시 차트만 추가하는 Apps Script'));
       log('');
-      log(dimmed('  구글 시트 반영: 구글 시트 [파일 → 가져오기 → 업로드]로 위 .xlsx 를 올린 뒤, [확장 프로그램 → Apps Script]에 .gs 를 붙여 넣고 실행하세요.'));
+      log(dimmed('  ELDO 자동 완성: eldo sheets ' + pos[1] + ' --yes   (또는 sheets ' + pos[1] + ' --eldo --yes)'));
       if (flag('eldo')) {
         if (!flag('yes')) {
           log('');
-          log(`  ${gold('클라우드 확인')}  구글 시트는 구글 계정에 올라가요. 개인정보 스캔이 PASS인 파일만 열며, 실행하려면 ${gold('--eldo --yes')} 를 붙여 주세요.`);
+          log(`  ${gold('클라우드 확인')}  구글 시트는 구글 계정에 올라가요. 개인정보 스캔이 PASS인 데이터만 올리며, ELDO에서 자동 실행하려면 ${gold('--eldo --yes')} 를 붙여 주세요.`);
           return;
         }
         const cfg = loadConfig(ws);
         const res = openGoogleSheetsInEldo(pk, {config: cfg});
         log('');
         if (res.opened) {
-          if (res.state === 'login-handoff') log(`  ${gold('ELDO 로그인 부탁')}  구글 로그인 화면을 열었어요. 로그인 후 "됐어요"라고 말해 주세요.`);
-          else log(`  ${gold('ELDO 열림')}  구글 시트가 열렸어요 (${res.url || 'sheets.new'}). 위 .xlsx 를 [파일 → 가져오기]로 올려 바로 차트화하세요.`);
+          log(`  ${gold('ELDO 완료')}  구글 시트(${res.state === 'built-with-charts' ? '8탭·수식·4종 차트 자동 실행 완료' : '열림'}) · ${res.sheetUrl || 'sheets.new'}${res.spaceId ? dimmed('  space=' + res.spaceId) : ''}`);
         } else {
           log(`  ${dimmed('ELDO 미실행')}  ${res.message}`);
         }
       }
       return;
+    }
+    case 'eldo': {
+      hello();
+      const sub = (pos[1] || '').toLowerCase();
+      if (!sub) {
+        log(`  ${gold('ELDO 올인원 모드')}  로그인·권한은 대표님이 Done 한 번, 조회·구글 시트 차트화·CFO 리포트는 전부 ELDO에서 끝나요.`);
+        log('');
+        log(`  ${gold('eldo demo')}                      가상 예시 3탭 AI CFO 콕핏을 ELDO에서 바로 열기`);
+        log(`  ${gold('eldo hometax <기간>')}            홈택스 열기 → 대표님 로그인(askHuman) → 목록조회 준비`);
+        log(`  ${gold('eldo mail <기간>')}               지메일/네이버 메일 열기 → 기간 영수증·인보이스 자동 검색 (--provider gmail|naver)`);
+        log(`  ${gold('eldo card <회사>')}               카드사 열기 (kb, shinhan, hyundai, samsung, lotte, hana, bc)`);
+        log(`  ${gold('eldo bank <은행>')}               은행 열기 (kb_bank, shinhan_bank, woori, hana_bank, ibk, nh, kakaobank_guide)`);
+        log(`  ${gold('eldo cfo <기간>')}                AI CFO 경영리포트 + 월 마감 + 12개월 대시보드 3탭을 ELDO에서 열기`);
+        log(`  ${gold('eldo sheets <기간> --yes')}       구글 시트 생성 → Apps Script 올인원 실행 → 8탭·수식·00_대시보드·4종 라이브 차트 + CFO 탭`);
+        log(`  ${gold('eldo all <기간> [--yes]')}        import → month → ELDO 3탭 CFO 콕핏 (+ --yes 시 구글 시트 차트화까지 한 번에)`);
+        return;
+      }
+      const eldo = await import('../lib/eldo.mjs');
+      if (sub === 'demo') {
+        const out = path.resolve(opt('out') || 'connect-ai-accountant-demo');
+        const {runDemo} = await import('../lib/demo.mjs');
+        const r = await runDemo(out, {log, today: opt('today') || '2026-11-05'});
+        const res = eldo.openCfoSuiteInEldo({period: '2026-10', cfoHtml: r.close.cfoReport, deskHtml: r.close.html, dashboardHtml: r.close.dashboard, title: '가상 예시 2026년 10월'});
+        log('');
+        if (res.ok) log(`  ${gold('ELDO 열림')}  AI CFO 콕핏 ${res.tabs || 3}개 탭이 ELDO 골드 스페이스에 열렸어요${res.spaceId ? dimmed('  space=' + res.spaceId) : ''}`);
+        else { log(`  ${dimmed('ELDO 미실행')}  ${res.message}`); process.exitCode = 1; }
+        return;
+      }
+      if (sub === 'card' || sub === 'bank') {
+        const key = pos[2] || sub;
+        let cfg = {};
+        try { const {loadConfig} = await import('../lib/workspace.mjs'); cfg = loadConfig(workspace()); } catch {}
+        const r = eldo.openHandoffInEldo(key, {url: opt('url'), period: pos[3] || opt('period') || '', entityName: opt('entity') || '', config: cfg});
+        if (r.opened) log(`  ${gold('ELDO 완료')}  ${r.spaceTitle}  ${dimmed(r.url)}${r.spaceId ? dimmed('  space=' + r.spaceId) : ''}`);
+        else { log(`  ${dimmed('ELDO 미실행')}  ${r.message}`); process.exitCode = 1; }
+        return;
+      }
+      const ws = workspace();
+      const {loadConfig, paths} = await import('../lib/workspace.mjs');
+      const cfg = loadConfig(ws);
+      const period = pos[2] || opt('period');
+      if (!period) throw new Error(`Which period? e.g. eldo ${sub} 2026-10`);
+      const ent = opt('entity') ? cfg.entities.find((e) => e.id === opt('entity')) : cfg.entities[0];
+
+      if (sub === 'hometax') {
+        const inboxDir = cfg.entities.length > 1 && ent ? path.join(paths(ws).inbox, ent.id) : paths(ws).inbox;
+        const r = eldo.runHometaxInEldo({period, entityName: ent?.name || '', entityId: ent?.id || '', inboxDir, config: cfg});
+        if (r.ok) {
+          log(`  ${gold('ELDO 홈택스 준비 완료')}  ${r.loggedIn ? '로그인 확인됨 (조회·내려받기 전용)' : '홈택스 열림'}${r.spaceId ? dimmed('  space=' + r.spaceId) : ''}`);
+          log(dimmed(`  받은 파일은 ${shown(inboxDir)} 에 넣고 import → month 를 실행하세요. 작업이 끝나면 직접 로그아웃해 주세요.`));
+        } else { log(`  ${dimmed('ELDO 미실행')}  ${r.message}`); process.exitCode = 1; }
+        return;
+      }
+      if (sub === 'mail') {
+        const provider = (opt('provider') || 'gmail').toLowerCase();
+        const r = eldo.runMailInEldo({period, provider, entityId: ent?.id || '', config: cfg});
+        if (r.ok) log(`  ${gold('ELDO 메일 검색 완료')}  ${provider} · ${r.searched ? '검색어 자동 입력됨' : '메일함 열림'} · ${dimmed(r.query || '')}`);
+        else { log(`  ${dimmed('ELDO 미실행')}  ${r.message}`); process.exitCode = 1; }
+        return;
+      }
+      if (sub === 'cfo' || sub === 'open' || sub === 'report') {
+        const {close} = await import('../lib/report.mjs');
+        const c = close(ws, period, {today: today()});
+        const r = eldo.openCfoSuiteInEldo({period: c.label, cfoHtml: c.cfoReport, deskHtml: c.html, dashboardHtml: c.dashboard, title: c.cfoData?.title || c.label, config: cfg});
+        if (r.ok) log(`  ${gold('ELDO 열림')}  AI CFO 리포트 · 월 마감 · 12개월 대시보드 (${r.tabs || 3}개 탭)${r.spaceId ? dimmed('  space=' + r.spaceId) : ''}`);
+        else { log(`  ${dimmed('ELDO 미실행')}  ${r.message}`); process.exitCode = 1; }
+        return;
+      }
+      if (sub === 'sheets') {
+        const {close} = await import('../lib/report.mjs');
+        const {openGoogleSheetsInEldo} = await import('../lib/sheets.mjs');
+        const c = close(ws, period, {today: today()});
+        const pk = c.sheetsMeta;
+        log(`  ${gold('Google Sheets 올인원')}  ${pk.tabCount}개 탭 · 라이브 수식 ${pk.formulaCount}개 · 개인정보 스캔 ${pk.leaks.length ? 'FIX' : gold('PASS')}`);
+        if (!flag('yes')) {
+          log(`  ${gold('클라우드 확인')}  구글 계정에 올라가요. 실행하려면 ${gold(`eldo sheets ${period} --yes`)} 를 입력해 주세요.`);
+          return;
+        }
+        const r = openGoogleSheetsInEldo(pk, {config: cfg});
+        if (r.opened) log(`  ${gold('ELDO 구글 시트 완료')}  ${r.state === 'built-with-charts' ? '8탭·라이브 수식·00_대시보드·4종 차트 + CFO 리포트 탭 완료' : '열림'} · ${r.sheetUrl || 'sheets.new'}`);
+        else { log(`  ${dimmed('ELDO 미실행')}  ${r.message}`); process.exitCode = 1; }
+        return;
+      }
+      if (sub === 'all') {
+        const {importInbox} = await import('../lib/ingest.mjs');
+        const {close} = await import('../lib/report.mjs');
+        const {openGoogleSheetsInEldo} = await import('../lib/sheets.mjs');
+        const imp = importInbox(ws);
+        log(`  import   ${gold(String(imp.total))} rows in ledger (${imp.added} added)`);
+        const c = close(ws, period, {today: today()});
+        log(`  month    ${c.label}: 확인할 것 ${c.checkRows.length}건 · 완성도 ${c.cfoData?.health?.score}/100`);
+        if (flag('yes')) {
+          const rs = openGoogleSheetsInEldo(c.sheetsMeta, {config: cfg});
+          if (rs.opened) log(`  ${gold('ELDO 구글 시트')}  ${rs.sheetUrl || 'sheets.new'} (8탭·4종 차트 + CFO 리포트)`);
+          else log(`  ${dimmed('ELDO 구글 시트 미실행')}  ${rs.message}`);
+        } else {
+          const rc = eldo.openCfoSuiteInEldo({period: c.label, cfoHtml: c.cfoReport, deskHtml: c.html, dashboardHtml: c.dashboard, title: c.cfoData?.title || c.label, config: cfg});
+          if (rc.ok) log(`  ${gold('ELDO CFO 콕핏')}  ${rc.tabs || 3}개 탭 열림 (구글 시트 차트까지 자동 실행: ${gold(`eldo all ${period} --yes`)})`);
+          else log(`  ${dimmed('ELDO 미실행')}  ${rc.message}`);
+        }
+        return;
+      }
+      throw new Error(`unknown eldo action "${sub}". Use: demo, hometax, mail, card, bank, cfo, sheets, all`);
     }
     case 'stage': {
       hello();
