@@ -860,6 +860,8 @@ test('v0.6 AI CFO Executive Report: readiness score, anomaly radar, offline char
   assert.match(html, /A4 PDF 인쇄/);
   assert.match(html, /구글시트용_2026-10\.xlsx/);
   assert.match(html, /가상 예시 데이터/);
+  assert.match(html, /--bg:#FFFFFF/);
+  assert.doesNotMatch(html, /CONNECT AI LAB/);
   assert.doesNotMatch(html, /절세액|아낄 수 있|줄어듭니다|돌려받|절세 보장|무조건|확실히/);
   assert.ok(!html.includes(os.homedir()) && !html.includes(out), 'no personal paths in CFO report');
 });
