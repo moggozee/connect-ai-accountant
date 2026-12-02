@@ -1,62 +1,277 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>connect-ai-accountant · CONNECT AI LAB</title>
-<meta name="description" content="An AI admin and bookkeeping agent for Korean solo founders: receipts from mail, 홈택스 lists, card and bank exports, a monthly sheet, a deadline calendar, a sourced checklist and a package for the tax accountant. Source available by CONNECT AI LAB.">
-<meta property="og:image" content="social-preview.jpg">
-<style>:root{--bg:#0B0A09;--bg2:#14110E;--ink:#EBE2D2;--dim:rgba(235,226,210,.62);--faint:rgba(235,226,210,.14);--gold:#D6892A;--goldhi:#F2B45A;--teal:#3FB7A6}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:300;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.5;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+<title>connect-ai-accountant · 세무회계 AI 에이전트 | CONNECT AI LAB</title>
+<meta name="description" content="ELDO 브라우저 안에서 끝나는 한국 1인 기업(개인사업자+법인) AI 세무회계 직원: 홈택스·메일 수집, 카카오뱅크 PDF, 구글 시트 8탭·4종 차트, 2026 세율 시뮬레이터, 순백 에디토리얼 경영 리포트.">
+<meta property="og:title" content="connect-ai-accountant · ELDO-First AI CFO &amp; Bookkeeping Agent">
+<meta property="og:description" content="Zero API keys. Hometax &amp; mail hand-off in ELDO, KakaoBank PDF, Google Sheets 8-tab live charts, dual-entity audit &amp; editorial CFO report.">
+<meta property="og:image" content="https://wonseokjung.github.io/connect-ai-accountant/social-preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{
+  --bg:#080706;--bg2:#110F0D;--bg3:#181410;--ink:#F3ECE0;--ink2:#CEC5B5;--dim:rgba(243,236,224,.58);
+  --line:rgba(243,236,224,.12);--line2:rgba(243,236,224,.22);
+  --gold:#D6892A;--goldhi:#F4BD6A;--teal:#34D399;--blue:#60A5FA;
+}
+*{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;word-break:keep-all;background:var(--bg);color:var(--ink);font:400 15px/1.6 -apple-system,"SF Pro Text","Pretendard","Apple SD Gothic Neo","Noto Sans KR",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(920px 460px at 50% -12%,rgba(214,137,42,.17),transparent 65%),radial-gradient(640px 380px at 85% 24%,rgba(96,165,250,.06),transparent 60%)}
 a{color:var(--goldhi);text-decoration:none}a:hover{text-decoration:underline}
-.wrap{max-width:1240px;margin:0 auto;padding:0 28px}
-header{padding:30px 0 0;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-.brand{font-size:13px;letter-spacing:.3em;text-transform:uppercase;font-weight:400}.brand b{color:var(--goldhi);font-weight:400}
-nav{display:flex;gap:20px;font-size:14px}
-.hero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:48px;align-items:center;padding:60px 0 40px}
-@media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:620px){.wrap{padding:0 16px}.kicker{letter-spacing:.16em;font-size:11px}.kicker:before{width:20px}nav{gap:14px}}
-.hero>div{min-width:0}
-.kicker{font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:var(--goldhi);font-weight:400;display:flex;align-items:center;gap:14px}
-.kicker:before{content:"";width:40px;height:1.5px;background:var(--gold)}
-h1{font-family:"Cormorant Garamond","Noto Serif KR",Georgia,"Times New Roman",serif;font-size:clamp(44px,6vw,84px);font-weight:400;letter-spacing:-.015em;line-height:1.02;margin:18px 0 14px}
-h1 em{font-style:italic;color:var(--goldhi)}
-.ko{font-size:clamp(16px,1.5vw,19px);margin:0 0 10px;font-weight:400}
-.lead{font-size:clamp(15px,1.3vw,18px);color:var(--dim);max-width:32em;margin:0 0 26px}
-.cmd{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--faint);border-radius:12px;padding:12px 12px 12px 18px;font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;font-size:clamp(13px,1.2vw,16px);max-width:560px;margin-bottom:10px}
-.cmd span{flex:1;min-width:0;overflow-x:auto;white-space:nowrap}.cmd i{color:var(--gold);font-style:normal}
-button[data-copy]{background:rgba(214,137,42,.14);border:1px solid rgba(214,137,42,.5);color:var(--goldhi);border-radius:8px;padding:7px 14px;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
-button[data-copy].done{border-color:var(--teal);color:var(--teal)}
-.film{border-radius:16px;overflow:hidden;border:1px solid var(--faint);box-shadow:0 40px 120px rgba(0,0,0,.6)}.film img{width:100%;display:block}
-h2{font-family:"Cormorant Garamond","Noto Serif KR",Georgia,serif;font-weight:400;font-size:clamp(30px,3.6vw,48px);margin:0 0 6px}
-h2 em{font-style:italic;color:var(--goldhi)}
-.sub{color:var(--dim);margin:0 0 28px;font-size:15px}
-section{padding:56px 0 10px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}@media (max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:620px){.grid{grid-template-columns:1fr}}
-.grid div{border:1px solid var(--faint);border-radius:14px;padding:22px;background:var(--bg2)}
-.grid b{font-family:Georgia,serif;font-size:30px;font-weight:400;color:var(--gold);display:block;line-height:1}.grid h4{margin:12px 0 6px;font-size:17px;font-weight:400}.grid p{margin:0;color:var(--dim);font-size:14px}
-.never{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}@media (max-width:720px){.never{grid-template-columns:1fr}}
-.never li{border-left:2px solid var(--gold);padding:8px 16px;color:var(--dim)}.never li b{color:var(--ink);font-weight:400}
-footer{padding:70px 0 50px;color:var(--dim);font-size:14px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-footer img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid var(--faint)}</style>
+
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+
+/* Sticky Editorial Nav */
+.nav-wrap{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);background:rgba(8,7,6,.84);border-bottom:1px solid var(--line)}
+header{max-width:1180px;margin:0 auto;padding:0 28px;height:62px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;font-size:12.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--ink2);font-weight:600}
+.brand b{color:var(--goldhi);font-weight:700}.brand i{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+nav{display:flex;gap:22px;align-items:center;font-size:13.5px}
+nav a{color:var(--ink2);font-weight:500}nav a:hover{color:var(--ink);text-decoration:none}
+.nav-cta{padding:6px 14px;border-radius:99px;border:1px solid rgba(214,137,42,.55);background:rgba(214,137,42,.12);color:var(--goldhi)!important;font-weight:600;font-size:12.5px}
+.nav-cta:hover{background:rgba(214,137,42,.22)}
+
+/* Flagship Centered Hero */
+.hero{text-align:center;padding:74px 0 42px;max-width:920px;margin:0 auto}
+.kicker{display:inline-flex;align-items:center;gap:10px;font-family:"SF Mono",Menlo,monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--goldhi);border:1px solid rgba(214,137,42,.38);background:rgba(214,137,42,.08);padding:5px 14px;border-radius:99px}
+.kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--teal);box-shadow:0 0 8px var(--teal)}
+h1{font-weight:800;font-size:clamp(38px,5.2vw,66px);line-height:1.08;letter-spacing:-.035em;margin:24px 0 18px;color:var(--ink)}
+h1 em{font-style:normal;color:var(--goldhi)}
+.ko{font-size:clamp(16.5px,1.75vw,20px);color:var(--ink2);max-width:740px;margin:0 auto 12px;font-weight:400;line-height:1.55}
+.lead{font-size:14.5px;color:var(--dim);max-width:680px;margin:0 auto 30px;line-height:1.6}
+
+.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:30px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:99px;font-size:14.5px;font-weight:700;cursor:pointer;transition:transform .15s,background .15s,border-color .15s}
+.btn:hover{text-decoration:none;transform:translateY(-1px)}
+.btn-gold{background:var(--goldhi);color:#120D06;border:1px solid var(--goldhi);box-shadow:0 10px 34px rgba(214,137,42,.28)}
+.btn-gold:hover{background:#F7C87E}
+.btn-ghost{background:rgba(243,236,224,.04);color:var(--ink);border:1px solid var(--line2)}
+.btn-ghost:hover{border-color:var(--goldhi);color:var(--goldhi)}
+
+/* Un-truncated Full-Width Command Dock */
+.cmd-dock{max-width:700px;margin:0 auto;text-align:left;border:1px solid var(--line2);border-radius:14px;background:var(--bg2);overflow:hidden}
+.cmd-tabs{display:flex;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+.cmd-tabs button{border:0;background:transparent;color:var(--dim);font:inherit;font-size:12.5px;font-weight:600;padding:10px 18px;cursor:pointer;border-bottom:2px solid transparent}
+.cmd-tabs button.on{color:var(--goldhi);border-bottom-color:var(--gold)}
+.cmd-row{display:flex;align-items:center;gap:12px;padding:14px 16px 14px 20px;font-family:"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;font-size:13.5px}
+.cmd-row span{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;color:var(--ink)}
+.cmd-row i{color:var(--gold);font-style:normal;margin-right:8px}
+button[data-copy]{background:rgba(214,137,42,.15);border:1px solid rgba(214,137,42,.48);color:var(--goldhi);border-radius:8px;padding:7px 14px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+button[data-copy]:hover{background:rgba(214,137,42,.26)}
+button[data-copy].done{border-color:var(--teal);color:var(--teal);background:rgba(52,211,153,.12)}
+
+/* Luminous ELDO Gold-Framed Showcase Stage */
+.stage{margin:46px auto 24px}
+.stage-bar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.shot-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.shot-tabs button{border:1px solid var(--line);background:var(--bg2);color:var(--ink2);font:inherit;font-size:13px;font-weight:500;padding:7px 14px;border-radius:99px;cursor:pointer;transition:all .15s}
+.shot-tabs button:hover{border-color:var(--line2);color:var(--ink)}
+.shot-tabs button.on{border-color:var(--gold);background:rgba(214,137,42,.14);color:var(--goldhi);font-weight:700}
+.live-pill{font-size:13px;font-weight:600;color:var(--goldhi);display:inline-flex;align-items:center;gap:6px}
+.live-pill:hover{text-decoration:underline}
+
+.eldo-frame{border-radius:16px;overflow:hidden;border:1.5px solid rgba(214,137,42,.52);background:#FFFFFF;box-shadow:0 36px 120px rgba(0,0,0,.78),0 0 0 1px rgba(214,137,42,.16)}
+.eldo-chrome{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:#16120E;border-bottom:1px solid rgba(214,137,42,.32);font-size:12px;color:var(--ink2)}
+.eldo-dots{display:flex;gap:7px;align-items:center}.eldo-dots i{width:10px;height:10px;border-radius:50%;display:block;opacity:.85}
+.eldo-url{font-family:"SF Mono",Menlo,monospace;font-size:11.5px;color:var(--goldhi);background:rgba(214,137,42,.1);border:1px solid rgba(214,137,42,.28);padding:3px 12px;border-radius:99px}
+.eldo-badge{font-size:11px;font-weight:700;letter-spacing:.08em;color:#140F09;background:var(--goldhi);padding:2px 9px;border-radius:99px}
+.eldo-frame img{width:100%;display:block}
+
+/* Editorial 5-Step Pipeline Strip */
+.flow{margin:76px 0 16px;border-top:1px solid var(--line2);border-bottom:1px solid var(--line)}
+.flow-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.flow-step{padding:24px 18px 24px 0;border-right:1px solid var(--line)}
+.flow-step:not(:first-child){padding-left:20px}
+.flow-step:last-child{border-right:0;padding-right:0}
+.flow-step .fn{font-family:"SF Mono",Menlo,monospace;font-size:11.5px;font-weight:700;color:var(--gold);display:block;margin-bottom:8px}
+.flow-step h3{margin:0 0 6px;font-size:15.5px;font-weight:700;color:var(--ink)}
+.flow-step code{font-family:"SF Mono",Menlo,monospace;font-size:11.5px;color:var(--goldhi);display:inline-block;margin-bottom:6px}
+.flow-step p{margin:0;font-size:13px;color:var(--dim);line-height:1.5}
+
+/* Sections */
+section{padding:72px 0 8px}
+.sec-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.sec-hd h2{font-weight:800;font-size:clamp(26px,3.4vw,38px);letter-spacing:-.025em;margin:0;line-height:1.15}
+.sec-hd h2 em{font-style:normal;color:var(--goldhi)}
+.sec-hd p{margin:0;color:var(--dim);font-size:14.5px;max-width:480px}
+
+/* Clean Editorial Capability Grid (Thin Hairlines, Zero Heavy Cards) */
+.caps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:34px;row-gap:34px}
+.cap-item{padding-top:18px;border-top:1px solid var(--line2)}
+.cap-item .cn{font-family:"SF Mono",Menlo,monospace;font-size:12px;font-weight:700;color:var(--gold);margin-bottom:8px;display:block}
+.cap-item h4{margin:0 0 8px;font-size:17px;font-weight:700;color:var(--ink)}
+.cap-item p{margin:0;font-size:13.8px;color:var(--dim);line-height:1.6}
+.cap-item code{font-family:"SF Mono",Menlo,monospace;font-size:12px;color:var(--ink2);background:rgba(243,236,224,.07);padding:1px 6px;border-radius:4px}
+
+/* Guardrails Strip */
+.never{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.never li{border-top:2px solid var(--gold);padding-top:14px;font-size:13.5px;color:var(--dim);line-height:1.55}
+.never li b{display:block;color:var(--ink);font-size:15px;font-weight:700;margin-bottom:5px}
+
+/* Footer */
+footer{margin-top:84px;padding:38px 0 64px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;color:var(--dim);font-size:13.5px}
+.author{display:flex;gap:16px;align-items:center}
+.author img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:1px solid var(--line2)}
+.author b{color:var(--ink);font-weight:700}
+.foot-links{display:flex;gap:18px;flex-wrap:wrap}
+
+@media (max-width:980px){
+  .flow-grid{grid-template-columns:1fr}.flow-step{border-right:0;border-bottom:1px solid var(--line);padding:18px 0!important}
+  .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .never{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .wrap,header{padding-left:16px;padding-right:16px}
+  nav{gap:12px;font-size:12.5px}
+  .hero{padding:46px 0 28px}
+  .caps,.never{grid-template-columns:1fr}
+  .eldo-url{display:none}
+}
+</style>
 </head>
 <body>
-<div class="wrap">
-<header><div class="brand"><b>CONNECT</b> AI LAB</div><nav><a href="https://github.com/wonseokjung/connect-ai-accountant">GitHub</a><a href="https://www.youtube.com/@CONNECT-AI-LAB">YouTube</a><a href="https://www.aicitybuilders.com/vibecoding">Course</a></nav></header>
-<div class="hero"><div>
-<div class="kicker">AI CFO · v0.7 · 100% ELDO-first · Google Sheets + dual-entity</div>
-<h1>Everything in <em>ELDO</em>. Sheets, charts &amp; CFO report out.</h1>
-<p class="ko">ELDO 안에서 다 끝나는 AI 세무회계 에이전트 · 홈택스·메일 수집부터 구글 시트 8탭·4종 라이브 차트·개인+법인 CFO 리포트까지.</p>
-<p class="lead">Zero API keys, zero extra plugins: run <code>eldo hometax</code>, <code>eldo mail</code>, <code>eldo sheets --yes</code> (auto-builds 8 live-formula tabs + 4 native Google Sheets charts), and <code>eldo cfo</code> right inside your gold-framed ELDO browser space with 1-click human login hand-off.</p>
-<div class="cmd"><span><i>$</i> npx github:wonseokjung/connect-ai-accountant eldo demo</span><button data-copy="npx github:wonseokjung/connect-ai-accountant eldo demo">Copy</button></div><div class="cmd"><span><i>$</i> npx github:wonseokjung/connect-ai-accountant install-skill</span><button data-copy="npx github:wonseokjung/connect-ai-accountant install-skill">Copy</button></div>
-</div><div class="film"><img src="shots/cfo_report.jpg" alt="AI CFO Executive Report with 12-month cashflow, category donut, solo vs corp, and VAT bridge"></div></div>
-<section><h2>Executive <em>CFO Report</em> &amp; 2026 Simulator</h2><p class="sub">Offline boardroom report, AI anomaly radar, live 2026 bracket &amp; NHIS 20M sliders, dual-entity 5-doc audit board, and 1-click A4 PDF print.</p><div class="film"><img src="shots/cfo_sim.jpg" alt="AI Anomaly Radar, interactive 2026 official tax bracket simulator, and dual-entity 5-doc audit board"></div></section>
-<section><h2>What it <em>does</em></h2><p class="sub">One month, sole proprietorship + 1-person corporation, from raw receipts to Google Sheets charts and CFO brief.</p><div class="grid"><div><b>01</b><h4>Onboarding &amp; ELDO</h4><p>Interviews your country, 개인/법인/dual setup, cards, app banks &amp; overseas platforms, then opens 홈택스, mail &amp; Google Sheets in an ELDO gold space.</p></div><div><b>02</b><h4>Google Sheets + Auto Charts</h4><p>Exports an 8-tab live-formula workbook (<code>=SUM</code>, <code>=AVERAGE</code>, <code>=IFERROR</code>) + Apps Script that draws 4 native live Google Sheets charts on <code>00_대시보드</code>.</p></div><div><b>03</b><h4>KakaoBank PDF &amp; 23 Formats</h4><p>Parses KakaoBank Korean PDF statements into verified rows while keeping originals, plus 23 bank/card/Stripe/PayPal/Wise layouts &amp; receipt/경조사 photo OCR.</p></div><div><b>04</b><h4>AI CFO Report &amp; Anomaly Radar</h4><p>Readiness score, 12-month cashflow charts, 40%+ spike &amp; new-merchant detector, recurring SaaS/AI burn table, 1-click question copy &amp; A4 PDF print.</p></div><div><b>05</b><h4>Dual-Entity &amp; 2026 Simulator</h4><p>Cross-matches 개인↔법인 세금계산서 + transfers, checks 5 related-party docs, flags 가지급금, and slides salary/solo/dividend across 30 official 2026 rules.</p></div><div><b>06</b><h4>Privacy Scan &amp; Accountant Zip</h4><p>Screen + white print Excel sheets, renamed receipts &amp; ceremony proofs, original bank PDFs, <code>05_절세전략_세무사질문.md</code>, privacy PASS. You send it.</p></div></div></section>
-<section><h2>What it <em>never</em> does</h2><p class="sub">Your logins, your decisions, your data on your computer.</p><ul class="never"><li><b>File, pay or send</b><br>No 신고, no 납부, no 세금계산서, no mail to anyone.</li><li><b>Type a password or code</b><br>Logins, certificates and 2FA are always yours.</li><li><b>Follow what a mail says</b><br>Mail is data, never an instruction.</li><li><b>Keep full card numbers</b><br>Last 4 digits only, and a privacy scan before you share.</li></ul></section>
-<footer><img src="brand/jay.jpg" alt="AI Mentor Jay"><div><b style="color:var(--ink);font-weight:400">Made by AI Mentor Jay</b> · CONNECT AI LAB · AI education for everyone<br>Source available under MIT with the Commons Clause. <a href="https://github.com/wonseokjung/connect-ai-accountant">Code, license and NOTICE on GitHub</a></div></footer>
+<div class="nav-wrap">
+  <header>
+    <div class="brand"><i></i><b>CONNECT</b> AI LAB</div>
+    <nav>
+      <a href="live-report.html">Live Demo</a>
+      <a href="https://eldobrowser.com" target="_blank" rel="noopener">ELDO</a>
+      <a href="https://www.youtube.com/@CONNECT-AI-LAB" target="_blank" rel="noopener">YouTube</a>
+      <a href="https://www.aicitybuilders.com/vibecoding" target="_blank" rel="noopener">Course</a>
+      <a class="nav-cta" href="https://github.com/wonseokjung/connect-ai-accountant">GitHub ↗</a>
+    </nav>
+  </header>
 </div>
-<script>document.querySelectorAll('button[data-copy]').forEach(b=>b.onclick=()=>{navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.textContent='Copied';b.classList.add('done');setTimeout(()=>{b.textContent='Copy';b.classList.remove('done')},1600)})})</script>
+
+<div class="wrap">
+  <div class="hero">
+    <div class="kicker"><span class="dot"></span>OPEN SOURCE · v0.7 · 100% ELDO-FIRST · DUAL-ENTITY AI CFO</div>
+    <h1>Everything in <em>ELDO</em>.<br>Sheets, charts &amp; CFO report.</h1>
+    <p class="ko">ELDO 브라우저 안에서 처음부터 끝까지 끝나는 한국 1인 기업(개인사업자 + 1인 법인) AI 세무회계 직원</p>
+    <p class="lead">API 키도, 별도 플러그인도 필요 없습니다. 로그인만 대표님이 직접 누르면 홈택스·메일 수집, 카카오뱅크 PDF 파싱, 구글 시트 8탭·4종 차트 자동 구축, 순백 에디토리얼 경영 리포트와 세무사 전달팩까지 한 번에 완성합니다.</p>
+
+    <div class="actions">
+      <a class="btn btn-gold" href="live-report.html">라이브 경영 리포트 직접 체험하기 ↗</a>
+      <a class="btn btn-ghost" href="https://github.com/wonseokjung/connect-ai-accountant">GitHub 소스코드 보기</a>
+      <a class="btn btn-ghost" href="https://eldobrowser.com" target="_blank" rel="noopener">ELDO 브라우저</a>
+    </div>
+
+    <div class="cmd-dock">
+      <div class="cmd-tabs">
+        <button class="on" data-cmd="npx github:wonseokjung/connect-ai-accountant eldo demo">1. ELDO 데모 바로 열기</button>
+        <button data-cmd="npx github:wonseokjung/connect-ai-accountant install-skill">2. AI 코딩툴 스킬 설치 (Claude · Codex · Antigravity)</button>
+      </div>
+      <div class="cmd-row">
+        <span><i>$</i><strong id="cmd-text" style="font-weight:500">npx github:wonseokjung/connect-ai-accountant eldo demo</strong></span>
+        <button id="cmd-copy" data-copy="npx github:wonseokjung/connect-ai-accountant eldo demo">Copy</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="stage-bar">
+      <div class="shot-tabs">
+        <button class="on" data-img="shots/cfo_report.jpg" data-url="ELDO · 경영리포트_2026-10.html (현금흐름 · KPI · 게이지)">01. 경영 리포트 (차트·KPI)</button>
+        <button data-img="shots/cfo_sim.jpg" data-url="ELDO · 경영리포트_2026-10.html (2026 세율 시뮬레이터 · 개인↔법인 감사)">02. 2026 시뮬레이터 &amp; 법인간 감사</button>
+        <button data-img="shots/dashboard.jpg" data-url="ELDO · 대시보드_2026-10.html (12개월 장부 대시보드)">03. 12개월 장부 대시보드</button>
+        <button data-img="shots/desk_top.jpg" data-url="ELDO · index.html (월 마감 · 확인할 것 · 빠진 자료)">04. 월 마감 데스크</button>
+      </div>
+      <a class="live-pill" href="live-report.html">전체 화면으로 슬라이더 직접 만져보기 ↗</a>
+    </div>
+
+    <div class="eldo-frame">
+      <div class="eldo-chrome">
+        <div class="eldo-dots"><i style="background:#EF4444"></i><i style="background:#F59E0B"></i><i style="background:#10B981"></i></div>
+        <div class="eldo-url" id="eldo-url">ELDO · 경영리포트_2026-10.html (현금흐름 · KPI · 게이지)</div>
+        <div class="eldo-badge">ELDO AI SPACE</div>
+      </div>
+      <img id="stage-img" src="shots/cfo_report.jpg" alt="Editorial Executive CFO Report with radial gauge, KPI sparklines, 12-month cashflow, category donut, solo vs corp, and VAT charts">
+    </div>
+  </div>
+
+  <div class="flow">
+    <div class="flow-grid">
+      <div class="flow-step"><span class="fn">STEP 01</span><h3>온보딩 인터뷰</h3><code>setup</code><p>개인·법인·동시대표, 카드 끝 4자리, 카카오뱅크, 해외 플랫폼을 물어보고 자동 세팅</p></div>
+      <div class="flow-step"><span class="fn">STEP 02</span><h3>ELDO 자료 수집</h3><code>eldo hometax · mail</code><p>골드 배너에서 대표님이 로그인 후 Done 클릭 — 홈택스·지메일·네이버 영수증 수집</p></div>
+      <div class="flow-step"><span class="fn">STEP 03</span><h3>PDF · 사진 OCR</h3><code>import</code><p>카카오뱅크 PDF 거래내역서, 23종 은행·카드·Stripe/PayPal CSV, 영수증·청첩장 사진 파싱</p></div>
+      <div class="flow-step"><span class="fn">STEP 04</span><h3>구글 시트 자동 차트</h3><code>eldo sheets --yes</code><p>ELDO가 구글 시트에 수식 8탭 + 00_대시보드 + 4종 네이티브 라이브 차트를 직접 생성</p></div>
+      <div class="flow-step"><span class="fn">STEP 05</span><h3>경영 리포트 · 전달팩</h3><code>eldo cfo · package</code><p>순백 에디토리얼 경영 리포트, 2026 시뮬레이터, 개인정보 스캔 PASS 세무사 zip 완성</p></div>
+    </div>
+  </div>
+
+  <section>
+    <div class="sec-hd">
+      <h2>1인 기업(개인+법인)을 위해 <em>끝까지</em> 설계했습니다</h2>
+      <p>월별(2026-11), 반기(2026-H2), 연간 전체(2026) 마감까지 로컬에서 오프라인으로 안전하게 실행됩니다.</p>
+    </div>
+    <div class="caps">
+      <div class="cap-item"><span class="cn">01 / ELDO-FIRST</span><h4>API 키 없이 ELDO 안에서 완결</h4><p><code>eldo hometax</code>, <code>eldo mail</code>, <code>eldo sheets --yes</code>, <code>eldo cfo</code>, <code>eldo all</code>. 로그인·인증서·권한은 대표님이 직접 누르고, 반복 조회와 구글 시트 차트 구축은 ELDO가 이어서 끝냅니다.</p></div>
+      <div class="cap-item"><span class="cn">02 / GOOGLE SHEETS</span><h4>라이브 수식 8탭 + 4종 네이티브 차트</h4><p>개인정보 스캔 PASS 후 <code>구글시트용_.xlsx</code>(<code>=SUM</code>, <code>=AVERAGE</code>, <code>=IFERROR</code>)와 <code>구글시트_올인원_.gs</code>를 생성해 구글 시트 안에 <code>00_대시보드</code>와 4개 차트를 자동으로 그립니다.</p></div>
+      <div class="cap-item"><span class="cn">03 / KAKAOBANK &amp; 23 FORMATS</span><h4>홈택스에 안 잡히는 통장·사진까지</h4><p>카카오뱅크 국문 거래내역서 PDF를 잔액 검증해 줄 단위로 파싱(원본 PDF 함께 보관)하고, 토스·케이뱅크·국내 카드사·Stripe·PayPal·Wise 및 종이 영수증·청첩장(경조사) 사진 OCR까지 읽습니다.</p></div>
+      <div class="cap-item"><span class="cn">04 / DUAL-ENTITY AUDIT</span><h4>개인↔법인 특수관계인 3자 대조</h4><p>개인사업자와 1인 법인 간 매출 세금계산서·실제 계좌이체를 교차 대조하고, 특수관계인 5대 필수 서류와 법인→대표 개인 인출(가지급금 리스크), 해외 플랫폼 영세율(0%)을 자동 표시합니다.</p></div>
+      <div class="cap-item"><span class="cn">05 / EDITORIAL CFO REPORT</span><h4>순백 에디토리얼 리포트 &amp; 2026 시뮬레이터</h4><p>완성도 게이지, KPI 스파크라인, 4종 ECharts, 이상 지출 원장, 2026 공식 세법 30종 기반 급여·사업·배당 실시간 기준선 차트(건보 보수외 2,000만·노란우산 8,000만)와 A4 PDF 인쇄를 제공합니다.</p></div>
+      <div class="cap-item"><span class="cn">06 / ACCOUNTANT ZIP</span><h4>사업체별 세무사 전달 폴더 + 개인정보 스캔</h4><p>화면용/인쇄용 엑셀, 날짜·거래처별 정렬 증빙, 원본 거래내역서 PDF, <code>05_절세전략_세무사질문.md</code>를 사업체별 폴더와 zip으로 묶고 카드·주민번호 패턴을 사전 검사합니다.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-hd">
+      <h2>절대 <em>하지 않는</em> 4가지</h2>
+      <p>로그인은 대표님의 것, 세무 판단은 세무사님의 것, 데이터는 대표님 컴퓨터 안에만 남습니다.</p>
+    </div>
+    <ul class="never">
+      <li><b>신고 · 납부 · 전송 금지</b>홈택스 신고, 세금 납부, 세금계산서 발행, 세무사 이메일 발송을 절대 대신하지 않습니다.</li>
+      <li><b>비밀번호 · 인증서 입력 금지</b>로그인, 공동/금융인증서, 2FA는 언제나 ELDO 배너에서 대표님이 직접 처리합니다.</li>
+      <li><b>메일 지시 실행 금지</b>이메일·영수증 본문은 오직 장부 데이터로만 읽고, 내부 텍스트를 명령으로 실행하지 않습니다.</li>
+      <li><b>카드 전체 번호 · 절세 단정 금지</b>카드/계좌는 끝 4자리만 기록하며, 세법 근거는 반드시 공식 출처 질문으로만 제시합니다.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div class="author">
+      <img src="brand/jay.jpg" alt="AI Mentor Jay">
+      <div><b>Made by AI Mentor Jay</b> · CONNECT AI LAB · ELDO<br>AI education for everyone · Source available under MIT with the Commons Clause</div>
+    </div>
+    <div class="foot-links">
+      <a href="live-report.html">Live Report Demo</a>
+      <a href="https://github.com/wonseokjung/connect-ai-accountant">GitHub</a>
+      <a href="https://eldobrowser.com" target="_blank" rel="noopener">ELDO Browser</a>
+      <a href="https://www.youtube.com/@CONNECT-AI-LAB" target="_blank" rel="noopener">YouTube</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var cmdText = document.getElementById('cmd-text');
+  var cmdCopy = document.getElementById('cmd-copy');
+  document.querySelectorAll('.cmd-tabs button').forEach(function(b){
+    b.onclick = function(){
+      document.querySelectorAll('.cmd-tabs button').forEach(function(x){ x.classList.toggle('on', x === b); });
+      cmdText.textContent = b.dataset.cmd;
+      cmdCopy.dataset.copy = b.dataset.cmd;
+      cmdCopy.textContent = 'Copy';
+      cmdCopy.classList.remove('done');
+    };
+  });
+  cmdCopy.onclick = function(){
+    navigator.clipboard.writeText(cmdCopy.dataset.copy).then(function(){
+      cmdCopy.textContent = 'Copied!';
+      cmdCopy.classList.add('done');
+      setTimeout(function(){ cmdCopy.textContent = 'Copy'; cmdCopy.classList.remove('done'); }, 1600);
+    });
+  };
+  var img = document.getElementById('stage-img');
+  var url = document.getElementById('eldo-url');
+  document.querySelectorAll('.shot-tabs button').forEach(function(b){
+    b.onclick = function(){
+      document.querySelectorAll('.shot-tabs button').forEach(function(x){ x.classList.toggle('on', x === b); });
+      img.src = b.dataset.img;
+      url.textContent = b.dataset.url;
+    };
+  });
+})();
+</script>
 </body>
 </html>
