@@ -4,10 +4,16 @@
 
 ```json
 {
+  "country": "KR",
+  "browser": "eldo",
   "entities": [
-    {"id": "studio", "name": "내 개인사업자 이름", "type": "개인일반", "fiscalYearEnd": 12, "cards": ["5678"], "accounts": ["1122"], "default": true},
-    {"id": "corp", "name": "내 법인 이름", "type": "법인", "fiscalYearEnd": 12, "cards": ["9012"], "accounts": ["3344"]}
+    {"id": "studio", "name": "내 개인사업자 이름", "type": "개인일반", "fiscalYearEnd": 12, "cards": ["5678"], "accounts": ["1122"], "default": true,
+      "profile": {"industryGroup": "다", "lastYearRevenue": 62000000, "books": "간편장부", "yellowUmbrella": false, "irpPension": false, "cardSales": true, "bizCardsRegistered": true, "startedOn": "2024-03-04", "region": "수도권", "youthFounder": true, "foreignRevenue": true, "intercompanyWith": "corp"}},
+    {"id": "corp", "name": "내 법인 이름", "type": "법인", "fiscalYearEnd": 12, "cards": ["9012"], "accounts": ["3344"],
+      "profile": {"singleShareholder": true, "directorSalary": 48000000, "yellowUmbrella": false, "rdLab": true, "businessVehicle": false, "foreignRevenue": true, "intercompanyWith": "studio"}}
   ],
+  "dualEntity": {"enabled": true, "intercompanyBilling": true, "directorSalaryAnnual": 48000000, "singleShareholder": true, "sharedOffice": true},
+  "foreignPlatforms": ["YouTube AdSense", "Stripe", "Polar"],
   "ownNames": ["대표 이름", "사업체 이름"],
   "matchDays": 3,
   "fx": {"USD": 1400},
@@ -16,13 +22,18 @@
   "sources": [
     {"kind": "card", "entity": "studio", "company": "KB국민카드", "last4": "5678", "hometax": true},
     {"kind": "bank", "entity": "studio", "company": "카카오뱅크", "last4": "1122"},
-    {"kind": "pay", "entity": "studio", "company": "토스페이"}
-  ],
-  "profile": {"studio": {"industryGroup": "다", "lastYearRevenue": 62000000, "books": "간편장부", "yellowUmbrella": false, "cardSales": true, "bizCardsRegistered": true, "startedOn": "2024-03-04", "region": "수도권", "youthFounder": true}}
+    {"kind": "pay", "entity": "studio", "company": "토스페이"},
+    {"kind": "platform", "entity": "corp", "company": "Stripe"},
+    {"kind": "photos", "entity": "studio", "company": "영수증·경조사 사진"}
+  ]
 }
 ```
 
-- `type`: 개인일반 (일반과세자), 개인간이 (간이과세자), 법인.
+- `country`: 2-letter code (`KR` default, or `US`, `JP`, `SG`, `OTHER`). Korean 홈택스 & 2026 Korean tax rules apply to KR entities; non-KR switches to global bookkeeping mode.
+- `browser`: `eldo` (default/recommended), `auto`, `ego`, or `chrome`.
+- `type`: 개인일반 (일반과세자), 개인간이 (간이과세자), 법인, 해외개인, 해외법인.
+- `dualEntity`: settings for 1-person founders running both 개인사업자 and 법인 (`enabled`, `intercompanyBilling`, `directorSalaryAnnual`, `singleShareholder`, `sharedOffice`).
+- `foreignPlatforms`: overseas revenue platforms (`YouTube AdSense`, `Stripe`, `Polar`, `Paddle`, `Lemon Squeezy`, `PayPal`, `App Store`, `Wise`).
 - `about`: one line about the business, shown under its name on the page (optional).
 - `sample`: true only for invented data; the page then says 가상 예시 데이터.
 - `sincere`: true if the business is a 성실신고확인 대상 (the calendar moves 종합소득세 to 6/30 and 법인세 one month later).
@@ -42,7 +53,8 @@
 | `out/<period>/비용표_<period>.xlsx` | 요약 · 지출 · 수입 · 증빙 · 확인필요 · 파일 sheets, black × gold for the screen |
 | `out/<period>/비용표_<period>_인쇄용.xlsx` | the same sheets on white, landscape, header row repeated: for printing and for the 세무사 |
 | `out/<period>/증빙없는돈_세무사질문_<period>.md` | 증빙 없는 돈 (no proof yet), programs checked on your numbers as questions, 세법 소식, all with sources |
-| `out/<period>/자료체크_<period>.md` | the 자료 모으기 checklist: per business, 홈택스 / 카드사 / 은행 / 간편결제 / 메일, where each comes from, how to get it, 받음 or 아직 |
+| `out/<period>/절세전략_세무사질문_<period>.md` | 1인 기업 · 개인+법인 동시 대표 전략 (세율 비교, 급여·사업소득·배당 3대 채널, 건보료 2,000만원 기준, 개인↔법인 세금계산서 5대 서류, 가지급금 점검, 해외 영세율, R&D·IRP·노란우산·감면 질문서) |
+| `out/<period>/자료체크_<period>.md` | the 자료 모으기 checklist: per business, 홈택스 / 카드사 / 은행(카카오뱅크·토스뱅크·케이뱅크) / 간편결제 / 해외매출 / 사진증빙 / 메일, where each comes from, how to get it, 받음 or 아직 |
 | `out/<period>/대시보드_<period>.html` | the dashboard: 12 months of charts (category, trend, per business, card / bank / 현금영수증, fixed vs variable, top merchants, monthly payments, VAT picture, D-day calendar, proof coverage, 증빙 없는 돈). Tabs per business, a white print version, works offline (Apache ECharts inline). Written by `month` and `dashboard` |
 | `out/<period>/stage.html` | 10 full-screen scenes of the month (keys 0–9, A, F) |
 | `out/<period>/지출_<period>.csv` | the 지출 sheet as CSV |

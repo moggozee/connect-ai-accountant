@@ -9,7 +9,7 @@ import {banner, gold, dimmed} from '../lib/banner.mjs';
 import {shown, maskPaths, setFullPaths} from '../lib/show.mjs';
 
 const argv = process.argv.slice(2);
-const VALUE_FLAGS = ['character', 'format', 'ws', 'entity', 'kind', 'direction', 'ics', 'withholding', 'out', 'agent', 'dir', 'name', 'type', 'year', 'today'];
+const VALUE_FLAGS = ['character', 'format', 'ws', 'entity', 'kind', 'direction', 'ics', 'withholding', 'out', 'agent', 'dir', 'name', 'type', 'year', 'today', 'preset', 'answers', 'from-json', 'url', 'period', 'country'];
 const flag = (n) => argv.includes('--' + n);
 const opt = (n, d = null) => {
   const i = argv.indexOf('--' + n);
@@ -30,21 +30,24 @@ function hello() {
 
 const HELP = `
   npx ${KIT_NAME} demo                         try it on invented sample data (two businesses, one month)
+  npx ${KIT_NAME} setup <folder>               guided onboarding interview: country, 개인/법인/개인+법인, cards, banks (카카오뱅크 등), foreign platforms
+                                               --ask [--json]  |  --preset dual-kr|solo-kr|corp-kr|global  |  --answers <json>  |  --from-json <file>
   npx ${KIT_NAME} init <folder>                make your workspace: accountant.json + inbox/ (real data stays on this computer)
   npx ${KIT_NAME} mail-queries <period>        what to search in Gmail / Naver Mail for receipts and invoices
   npx ${KIT_NAME} hometax                      which lists to download from 홈택스 (you log in yourself)
-  npx ${KIT_NAME} handoff <site>               logins are yours: the agent opens the site and stops, you log in, say 됐어요, then it goes on
-                                               site: hometax · gmail · naver · card · bank
-  npx ${KIT_NAME} gather <period>              자료 모으기: the checklist per business (홈택스 / card company / bank / mail), ticks what is in inbox/
+  npx ${KIT_NAME} handoff <site> [--open]      logins are yours: opens in ELDO gold space (--open) and stops, you log in, say 됐어요, then it goes on
+                                               site: hometax · gmail · naver · card · bank (or kb, shinhan, hyundai, samsung, lotte, hana, woori, ibk, nh)
+  npx ${KIT_NAME} gather <period>              자료 모으기: the checklist per business (홈택스 / card / bank / 해외매출 / 사진증빙 / mail), ticks what is in inbox/
   npx ${KIT_NAME} gather --ask                 the questions to ask the owner first (businesses, cards, banks, easy pay, period)
-  npx ${KIT_NAME} sources                      where the data comes from: 홈택스, card / bank excel, mail receipts (no login by the AI)
-  npx ${KIT_NAME} import                       read everything in inbox/: card, bank, 홈택스 exports, .eml, pdf, photos
-  npx ${KIT_NAME} month <period>               the monthly close: 비용표.xlsx, 확인할 것, 빠진 자료, desk page
+  npx ${KIT_NAME} sources                      where the data comes from: 홈택스, card / bank excel, 카카오뱅크 PDF, mail receipts, photos (no login by the AI)
+  npx ${KIT_NAME} import                       read everything in inbox/: card, bank, 카카오뱅크 PDF, 홈택스 exports, .eml, pdf, receipt & 경조사 photos
+  npx ${KIT_NAME} month <period>               the monthly close: 비용표.xlsx, 확인할 것, 빠진 자료, 전략 질문서, desk page
   npx ${KIT_NAME} dashboard <period> --open    the analytics page: 12 months of charts, categories, subscriptions, VAT picture, D-day, 증빙 없는 돈
   npx ${KIT_NAME} missing <period>             only the list of files still missing, and where to get each one
   npx ${KIT_NAME} calendar <year>              VAT / income / corporate tax deadlines, plus an .ics for your calendar
   npx ${KIT_NAME} checklist [period]           legal tax-saving checks with 국세청 / 법령 sources (not tax advice)
   npx ${KIT_NAME} savings <period>             증빙 없는 돈 (expenses without proof) + programs checked on your numbers, as questions
+  npx ${KIT_NAME} strategy <period>            1인 기업 · 개인+법인 절세 전략 & 특수관계인 거래·가지급금 점검 · 세무사 질문서 (공식 법령 근거만)
   npx ${KIT_NAME} law [year]                   the tax rules in use, each with its official source and the day it was checked
   npx ${KIT_NAME} law update [year]            what to re-read on 국세청 / 법령 / 재정경제부 pages, and where to write the proposal
   npx ${KIT_NAME} law diff <file>              what a proposal would change, with sources and dates
@@ -91,6 +94,7 @@ function printClose(c) {
   log(`  비용표     ${shown(c.xlsx)}`);
   log(`  빠진 자료  ${shown(c.missingMd)}`);
   log(`  점검표     ${shown(c.checklistMd)}`);
+  if (c.strategyMd) log(`  절세 전략  ${shown(c.strategyMd)}` + dimmed('  개인+법인 전략 · 세무사 질문서'));
   log(`  한눈에     ${shown(c.html)}`);
   if (c.dashboard) log(`  대시보드   ${shown(c.dashboard)}` + dimmed('  12개월 그래프 · 인쇄용 밝게 버튼'));
 }
@@ -99,6 +103,49 @@ async function main() {
   switch (cmd) {
     case 'version': log(VERSION); return;
     case 'help': hello(); log(HELP); return;
+    case 'setup':
+    case 'onboard': {
+      const ob = await import('../lib/onboard.mjs');
+      if (flag('ask')) {
+        if (flag('json')) { log(JSON.stringify({countries: ob.COUNTRIES, presets: Object.fromEntries(Object.entries(ob.PRESETS).map(([k, v]) => [k, v.label])), questions: ob.ONBOARD_QUESTIONS}, null, 2)); return; }
+        hello();
+        log(`  ${gold('처음 시작할 때 여쭤볼 것 (온보딩 인터뷰)')}  ${dimmed('코딩 에이전트는 1–2개씩 나눠 묻고 답을 --answers <json> 으로 넘겨 accountant.json 을 만들어요')}`);
+        log('');
+        ob.ONBOARD_QUESTIONS.forEach((q, i) => log(`  ${gold(String(i + 1).padStart(2))}  [${q.group}] ${q.ask}\n      ${dimmed(q.why + ' · 예: ' + q.example)}`));
+        log('');
+        log(dimmed(`  프리셋으로 바로 시작: setup <폴더> --preset dual-kr | solo-kr | corp-kr | global`));
+        log(dimmed(`  에이전트 자동 저장:   setup <폴더> --answers '<json>'  또는  --from-json answers.json`));
+        return;
+      }
+      hello();
+      const dir = path.resolve(pos[1] || opt('ws') || 'my-accounting');
+      const force = flag('force');
+      let res;
+      if (opt('preset')) {
+        const key = opt('preset');
+        const p = ob.PRESETS[key];
+        if (!p) throw new Error(`Unknown preset "${key}". Use: ${Object.keys(ob.PRESETS).join(', ')}`);
+        const cfg = JSON.parse(JSON.stringify(p.config));
+        if (opt('country')) cfg.country = opt('country').toUpperCase();
+        res = ob.applySetup(dir, cfg, {force});
+        log(`  preset     ${gold(key)}  ${dimmed(p.label)}`);
+      } else if (opt('answers') || opt('from-json')) {
+        const raw = opt('from-json') ? fs.readFileSync(path.resolve(opt('from-json')), 'utf8') : opt('answers');
+        const cfg = ob.buildConfigFromAnswers(JSON.parse(raw));
+        res = ob.applySetup(dir, cfg, {force});
+      } else if (process.stdin.isTTY && process.stdout.isTTY) {
+        res = await ob.interactiveSetup(dir, {force, log});
+      } else {
+        throw new Error('Pass --ask, --preset dual-kr|solo-kr|corp-kr|global, --answers <json>, or --from-json <file> (or run in an interactive terminal).');
+      }
+      log(`  workspace  ${q(shown(dir))}`);
+      log(`  country    ${res.config.country} · browser ${res.config.browser} · 사업체 ${res.config.entities.map((e) => `${e.name}(${e.type})`).join(', ')}`);
+      if (res.config.dualEntity?.enabled) log(`  ${gold('개인+법인 모드')}  특수관계인 세금계산서 양쪽 대조 · 가지급금 점검 · 3대 소득 채널 전략 활성화`);
+      for (const f of [...res.made, ...res.createdDirs]) log(dimmed(`  made       ${shown(f)}`));
+      log('');
+      log(`  다음: ${gold(`npx ${KIT_NAME} gather <YYYY-MM> --ws ${q(path.relative(process.cwd(), dir) || '.')}`)}  →  ELDO로 홈택스·메일 수집  →  ${gold('import')}  →  ${gold('month')}  →  ${gold('strategy')}`);
+      return;
+    }
     case 'init': {
       hello();
       const {initWorkspace, SAMPLE_CONFIG} = await import('../lib/workspace.mjs');
@@ -255,21 +302,26 @@ async function main() {
       log(`  비용표      ${shown(r.close.xlsx)}` + dimmed('  검정 화면용'));
       log(`  인쇄용      ${shown(r.close.xlsxPrint)}` + dimmed('  흰 바탕, 세무사님께'));
       log(`  증빙 없는 돈     ${shown(r.close.savingsMd)}`);
+      if (r.close.strategyMd) log(`  절세 전략   ${shown(r.close.strategyMd)}` + dimmed('  개인+법인 전략 · 특수관계인 점검 · 세무사 질문서'));
       for (const p of r.pkgs) log(`  세무사 전달 ${shown(p.dir)}`);
       log(`  신고 일정   ${shown(r.ics)}`);
       log('');
-      log(dimmed(`  Your own: npx ${KIT_NAME} init my-accounting`));
+      log(dimmed(`  Your own: npx ${KIT_NAME} setup my-accounting --preset dual-kr`));
       if (flag('open')) await openFile(r.close.html);
       return;
     }
     case 'handoff': {
       hello();
       const {SITES, handoffSteps} = await import('../lib/handoff.mjs');
-      const keys = pos[1] ? [pos[1]] : Object.keys(SITES);
-      if (!pos[1]) { log(`  어느 사이트? ${Object.keys(SITES).join(' · ')}   예: handoff hometax`); log(''); }
+      const {COMPANY_URLS, openHandoffInEldo} = await import('../lib/eldo.mjs');
+      const rawKey = pos[1];
+      const company = rawKey ? COMPANY_URLS[rawKey] : null;
+      const keys = rawKey ? [company ? company.site : rawKey] : Object.keys(SITES);
+      if (!rawKey) { log(`  어느 사이트? ${Object.keys(SITES).join(' · ')}   (카드·은행 바로가기: ${Object.keys(COMPANY_URLS).slice(0, 8).join(', ')})   예: handoff hometax --open`); log(''); }
       for (const k of keys.slice(0, 1)) {
         const h = handoffSteps(k);
-        log(`  ${gold(h.site.name + ' 로그인은 직접 해요')}  ${dimmed('로그인은 사장님이, 조회하고 내려받는 것만 AI가 해요')}`);
+        const label = company ? company.name : h.site.name;
+        log(`  ${gold(label + ' 로그인은 직접 해요')}  ${dimmed('로그인은 사장님이, 조회하고 내려받는 것만 AI가 해요')}`);
         log('');
         h.steps.forEach((st, i) => log(`  ${gold(String(i + 1))}  ${st.who.padEnd(4)} ${st.stop ? gold(st.title) : st.title}   ${st.text}`));
         log('');
@@ -279,8 +331,20 @@ async function main() {
         log(dimmed(`  촬영    ${h.camera}`));
         log(dimmed('  agents  ELDO (agent "accountant", a new space): at step 2 call task.handOff() and end the round; after "됐어요", takeOverTaskSpace(<that space>) and go on.' + (h.site.agentsOff ? ' This site is on its deny list: use Ego Lite or Chrome.' : '')));
         log(dimmed('          Ego Lite: at step 2 call task.handOff() and end the round; after "됐어요", resume the same space (task.userPage()).'));
+        if (flag('open') && rawKey) {
+          let cfg = {};
+          try { const {loadConfig} = await import('../lib/workspace.mjs'); cfg = loadConfig(workspace()); } catch {}
+          const r = openHandoffInEldo(rawKey, {url: opt('url'), period: opt('period') || '', entityName: opt('entity') || '', config: cfg});
+          log('');
+          if (r.opened) {
+            log(`  ${gold('ELDO 열림')}  ${r.spaceTitle}  ${dimmed(r.url)}${r.spaceId ? dimmed('  spaceId=' + r.spaceId) : ''}`);
+            log(`  ${gold('멈춤')}      ${r.stopMessage}`);
+          } else {
+            log(`  ${dimmed('브라우저 미실행')}  ${r.message}`);
+          }
+        }
       }
-      if (!pos[1]) log(dimmed(`\n  다른 사이트도 순서는 같아요: ${Object.keys(SITES).slice(1).map((k) => 'handoff ' + k).join(' · ')}`));
+      if (!rawKey) log(dimmed(`\n  다른 사이트도 순서는 같아요: ${Object.keys(SITES).slice(1).map((k) => 'handoff ' + k).join(' · ')}`));
       return;
     }
     case 'gather': {
@@ -331,6 +395,46 @@ async function main() {
       for (const p of sv.programs) { log(`     [${STATUS_KO[p.status]}] ${p.entityName} · ${p.title}`); log(dimmed(`        세무사님께: ${p.question}`)); log(dimmed(`        근거: ${p.sources.map((s) => s.url).join('  ')}`)); }
       log('');
       log(`  전체  ${shown(c.savingsMd)}`);
+      if (c.strategyMd) log(`  전략  ${shown(c.strategyMd)}` + dimmed('  개인+법인 전략 · 세무사 질문서: strategy ' + pos[1]));
+      return;
+    }
+    case 'strategy': {
+      hello();
+      const ws = workspace();
+      if (!pos[1]) throw new Error('Which period? e.g. strategy 2026-10');
+      const {close} = await import('../lib/report.mjs');
+      const {won} = await import('../lib/parse.mjs');
+      const c = close(ws, pos[1], {entity: opt('entity'), today: today()});
+      const st = c.strategy;
+      log(dimmed('  ' + st.disclaimer));
+      log('');
+      log(`  ${gold('사업 구조')}  ${st.countryName} (${st.country}) · ${st.isDual ? '개인사업자 + 1인 법인 동시 대표' : st.mode}  ${dimmed('세법 ' + st.rules.file + ' · 확인 ' + st.rules.checked)}`);
+      for (const s of st.snapshots) log(`     ${gold(s.name.padEnd(14))} ${s.typeKo} · 지출 ${won(s.periodSpend)}원 · 입금 ${won(s.periodIncome)}원 · 증빙없음 ${s.missedCount}건`);
+      if (st.dualPlaybook) {
+        log('');
+        log(`  ${gold('개인+법인 3대 소득 채널 점검')}`);
+        for (const ch of st.dualPlaybook.incomeMixChannels) {
+          log(`     ${ch.channel}  ${dimmed(ch.current)}`);
+          log(dimmed(`        세무사님께: ${ch.question}`));
+        }
+        const ic = st.dualPlaybook.intercompanySection;
+        log('');
+        log(`  ${gold('개인사업자 ↔ 법인 특수관계인 거래 · 자금 이동')}  세금계산서 ${ic.invoices.length}건 · 무증빙 이체 ${ic.transfersWithoutInvoice.length}건 · 법인→대표 인출 ${ic.directorDraws.length}건`);
+        for (const inv of ic.invoices) log(`     [${inv.status === 'matched' ? '일치' : '점검'}] ${inv.date} ${inv.fromName} → ${inv.toName} ${won(inv.amount)}원  ${dimmed(inv.note)}`);
+        for (const tr of ic.transfersWithoutInvoice) log(`     [${tr.flow}] ${tr.date} ${tr.fromName} → ${tr.toName} ${won(tr.amount)}원  ${dimmed(tr.question)}`);
+        for (const dr of ic.directorDraws) log(`     [법인→대표] ${dr.date} ${dr.entityName} → ${dr.desc} ${won(dr.amount)}원  ${dimmed(dr.question)}`);
+      }
+      log('');
+      log(`  ${gold('합법 절세·증빙 우선 점검')} (${st.opportunities.length}개)`);
+      const pTag = {high: '우선', medium: '검토', check: '점검'};
+      for (const op of st.opportunities) {
+        log(`     [${pTag[op.priority] || op.priority}] ${op.area} · ${op.title}`);
+        log(dimmed(`        세무사님께: ${op.question}`));
+        if (op.sources.length) log(dimmed(`        근거: ${op.sources.map((s) => s.url).join('  ')}`));
+      }
+      log('');
+      log(`  전략 질문서  ${shown(c.strategyMd)}`);
+      if (flag('open')) await openFile(c.strategyMd);
       return;
     }
     case 'law': {

@@ -244,7 +244,7 @@ test('install-skill into a temporary home, then remove it', () => {
 
 test('help lists every command and says it never files or sends', () => {
   const r = cli('help');
-  for (const c of ['demo', 'init', 'mail-queries', 'hometax', 'handoff', 'import', 'month', 'missing', 'calendar', 'checklist', 'package', 'export', 'scan', 'install-skill', 'doctor', 'selfcheck']) assert.match(r.stdout, new RegExp(`npx connect-ai-accountant ${c}\\b`), c);
+  for (const c of ['demo', 'setup', 'init', 'mail-queries', 'hometax', 'handoff', 'import', 'month', 'missing', 'calendar', 'checklist', 'savings', 'strategy', 'package', 'export', 'scan', 'install-skill', 'doctor', 'selfcheck']) assert.match(r.stdout, new RegExp(`npx connect-ai-accountant ${c}\\b`), c);
   assert.match(fs.readFileSync(path.join(KIT, 'skill', 'SKILL.md'), 'utf8'), /Never file, pay, issue or send/);
 });
 
@@ -571,4 +571,216 @@ test('dashboard: 12 months, categories, subscriptions, VAT picture, coverage, re
   const r = cli('dashboard', '2026-10', '--ws', out, '--today', '2026-11-05');
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /매달 나가는 결제 7개/);
+});
+
+// ---- v0.5: onboarding (`setup`), KakaoBank PDF & new bank/card/global parsers, photo/ceremony OCR, dual-entity & `strategy` ----
+
+test('v0.5 setup: onboarding interview JSON, dual-kr preset, custom answers, global non-KR mode', async () => {
+  const ask = cli('setup', '--ask', '--json');
+  assert.equal(ask.status, 0, ask.stderr);
+  const meta = JSON.parse(ask.stdout);
+  assert.equal(meta.questions.length, 10);
+  for (const id of ['country', 'entities', 'dual_relation', 'cards', 'banks', 'pay_and_photos', 'foreign_platforms', 'tax_profile', 'browser', 'period']) {
+    assert.ok(meta.questions.some((q) => q.id === id), id);
+  }
+  const ws1 = tmp('setup-dual');
+  const p = cli('setup', ws1, '--preset', 'dual-kr');
+  assert.equal(p.status, 0, p.stderr);
+  const cfg1 = JSON.parse(fs.readFileSync(path.join(ws1, 'accountant.json'), 'utf8'));
+  assert.equal(cfg1.country, 'KR');
+  assert.equal(cfg1.browser, 'eldo');
+  assert.equal(cfg1.dualEntity.enabled, true);
+  assert.ok(fs.existsSync(path.join(ws1, 'inbox', 'solo', 'photos')));
+  assert.ok(fs.existsSync(path.join(ws1, 'inbox', 'corp', 'mail')));
+
+  const ws2 = tmp('setup-ans');
+  const ans = {
+    country: 'KR',
+    ownerName: '김대표',
+    browser: 'eldo',
+    entities: [
+      {id: 'solo', name: '김대표 스튜디오', type: '개인일반'},
+      {id: 'corp', name: '주식회사 테스트랩', type: '법인'},
+    ],
+    dualEntity: {enabled: true, intercompanyBilling: true, directorSalaryAnnual: 48000000, singleShareholder: true},
+    sources: [
+      {kind: 'card', entity: 'solo', company: 'KB국민카드', last4: '1234', hometax: true},
+      {kind: 'bank', entity: 'solo', company: '카카오뱅크', last4: '4567'},
+      {kind: 'card', entity: 'corp', company: '현대카드', last4: '9876'},
+    ],
+    foreignPlatforms: ['YouTube AdSense', 'Stripe'],
+  };
+  const r2 = cli('setup', ws2, '--answers', JSON.stringify(ans));
+  assert.equal(r2.status, 0, r2.stderr);
+  const cfg2 = JSON.parse(fs.readFileSync(path.join(ws2, 'accountant.json'), 'utf8'));
+  assert.deepEqual(cfg2.entities[0].cards, ['1234']);
+  assert.deepEqual(cfg2.entities[0].accounts, ['4567']);
+  assert.equal(cfg2.entities[1].profile.directorSalary, 48000000);
+  assert.ok(cfg2.sources.some((s) => s.kind === 'platform' && s.company === 'Stripe'));
+
+  // Non-KR global workspace: gather skips Korean 홈택스 cleanly
+  const ws3 = tmp('setup-us');
+  assert.equal(cli('setup', ws3, '--preset', 'global').status, 0);
+  const {gatherPlan} = await import('../lib/gather.mjs');
+  const g3 = gatherPlan(ws3, '2026-10');
+  assert.ok(!g3.items.some((x) => x.group === '홈택스'), 'non-KR workspace does not ask for Korean 홈택스');
+  assert.ok(g3.items.some((x) => x.group === '해외매출'));
+});
+
+test('v0.5 KakaoBank PDF statement parser & new bank/card/global CSV profiles', async () => {
+  const {parseBankStatementText} = await import('../lib/bankpdf.mjs');
+  const kakaoText = [
+    '카카오뱅크 거래내역서 (국문)',
+    '계좌번호 : 3333-01-9874567',
+    '거래일시  구분  거래금액  거래 후 잔액  거래구분  내용',
+    '2026.10.02 09:15:22  출금  -45,000  1,955,000  체크카드결제  샘플카페 강남',
+    '2026.10.05 14:20:00  입금  +2,200,000  4,155,000  일반입금  샘플고객사',
+    '2026.10.08 18:10:05',
+    '출금  -110,000  4,045,000  타행이체  디자인랩',
+    '본 증명서는 카카오뱅크에서 발급하였습니다.',
+  ].join('\n');
+  const bp = parseBankStatementText(kakaoText, {file: 'inbox/카카오뱅크_거래내역서_2026-10.pdf', fileName: '카카오뱅크_거래내역서_2026-10.pdf'});
+  assert.equal(bp.parsed, true);
+  assert.equal(bp.bank, '카카오뱅크');
+  assert.equal(bp.account, '****4567');
+  assert.equal(bp.records.length, 3);
+  assert.deepEqual(bp.records.map((r) => [r.date, r.direction, r.amount, r.desc]), [
+    ['2026-10-02', 'out', 45000, '샘플카페 강남'],
+    ['2026-10-05', 'in', 2200000, '샘플고객사'],
+    ['2026-10-08', 'out', 110000, '디자인랩'],
+  ]);
+
+  // End-to-end import + package keeps original file while indexing real rows
+  const ws = tmp('kakaopdf');
+  cli('setup', ws, '--preset', 'solo-kr');
+  fs.writeFileSync(path.join(ws, 'inbox', '카카오뱅크_거래내역서_2026-10.txt'), kakaoText);
+  const imp = cli('import', '--ws', ws);
+  assert.equal(imp.status, 0, imp.stderr);
+  assert.match(imp.stdout, /카카오뱅크 거래내역서 \(3줄 파싱/);
+  const led = JSON.parse(fs.readFileSync(path.join(ws, 'ledger', 'records.json'), 'utf8'));
+  assert.equal(led.records.filter((r) => r.kind === 'bank').length, 3);
+
+  // New tables.mjs layouts
+  const kbCsv = rowsToRecords([['거래일시', '구분', '거래금액', '거래 후 잔액', '내용'], ['2026.10.03 10:00', '출금', '-12,000', '988,000', '샘플식당']], {file: 'kakao.csv'});
+  assert.equal(kbCsv.profile.id, 'kakaobank');
+  assert.equal(kbCsv.records[0].direction, 'out');
+  const stripe = rowsToRecords([['created', 'amount', 'currency', 'type', 'description'], ['2026-10-10', '199.00', 'usd', 'payout', 'Stripe Payout']], {file: 'stripe.csv'});
+  assert.equal(stripe.profile.id, 'stripe-payouts');
+  assert.equal(stripe.records[0].foreign, true);
+  assert.equal(stripe.records[0].currency, 'USD');
+  const sam = rowsToRecords([['승인일자', '가맹점명', '승인금액', '카드번호', '취소여부'], ['2026.10.04', '샘플장비', '150,000', '1234-****-****-5678', 'N']], {file: 'samsung.xlsx'});
+  assert.equal(sam.profile.id, 'samsung-card');
+});
+
+test('v0.5 receipt photo OCR fields (가맹점명, 이체금액, 부가세) & 경조사 청첩장 proof', () => {
+  const paper = extractReceipt('신용카드 매출전표\n가맹점명: 샘플 로스터리 강남\n승인일시: 2026-10-12 13:20\n부가세: 1,682원\n승인금액: 18,500원\n승인번호: 99887766');
+  assert.equal(paper.issuer, '샘플 로스터리 강남');
+  assert.equal(paper.amount, 18500);
+  assert.equal(paper.vat, 1682);
+  assert.equal(paper.date, '2026-10-12');
+
+  const xfer = extractReceipt('카카오뱅크 이체 확인증\n받는 분: 샘플디자인\n이체일시 2026.10.14 11:00\n이체금액 330,000원');
+  assert.equal(xfer.issuer, '샘플디자인');
+  assert.equal(xfer.amount, 330000);
+
+  const wed = extractReceipt('모바일 청첩장\n저희 두 사람이 결혼합니다\n예식일시: 2026년 10월 18일 토요일\n샘플웨딩홀 3층');
+  assert.equal(wed.ceremony, true);
+  assert.equal(wed.date, '2026-10-18');
+  assert.equal(wed.amount, null);
+
+  // Ceremony file in inbox gets preserved in 02_증빙 inside package
+  const ws = tmp('ceremony');
+  cli('setup', ws, '--preset', 'solo-kr');
+  fs.writeFileSync(path.join(ws, 'inbox', 'photos', '거래처_청첩장.txt'), '모바일 청첩장\n결혼합니다\n2026년 10월 18일\n샘플웨딩홀');
+  fs.writeFileSync(path.join(ws, 'inbox', '은행_2026-10.csv'), '거래일시,적요,출금액,입금액,잔액\n2026-10-18,거래처 축의금,200000,0,800000\n');
+  assert.equal(cli('import', '--ws', ws).status, 0);
+  const pk = cli('package', '2026-10', '--entity', 'solo', '--ws', ws);
+  assert.equal(pk.status, 0, pk.stderr + pk.stdout);
+  const evFiles = fs.readdirSync(path.join(ws, 'out', '세무사_전달_내_개인사업자_2026-10', '02_증빙')).map((f) => f.normalize('NFC'));
+  assert.ok(evFiles.some((f) => f.startsWith('경조사증빙_')), 'ceremony proof copied into 02_증빙/');
+});
+
+test('v0.5 dual-entity precision engine: 개인↔법인 세금계산서 대조, 가지급금 감지, 해외 영세율, strategy & ELDO helper', async () => {
+  const ws = tmp('dual');
+  const ans = {
+    country: 'KR',
+    ownerName: '김대표',
+    browser: 'eldo',
+    entities: [
+      {id: 'solo', name: '김대표 스튜디오', type: '개인일반', about: '1인 영상·콘텐츠 제작', accounts: ['1111'], profile: {industryGroup: '다', lastYearRevenue: 95000000, yellowUmbrella: false, irpPension: false, foreignRevenue: true}},
+      {id: 'corp', name: '주식회사 넥스트랩', type: '법인', about: 'AI 소프트웨어 SaaS', accounts: ['2222'], profile: {singleShareholder: true, directorSalary: 48000000, rdLab: true, businessVehicle: true, foreignRevenue: true}},
+    ],
+    dualEntity: {enabled: true, intercompanyBilling: true, directorSalaryAnnual: 48000000, singleShareholder: true},
+    foreignPlatforms: ['YouTube AdSense', 'Stripe'],
+  };
+  assert.equal(cli('setup', ws, '--answers', JSON.stringify(ans)).status, 0);
+
+  // 1) Matched intercompany deal: solo -> corp 2,200,000 (sales TI + purchase TI + actual bank transfers)
+  // 2) Unmatched intercompany deal: solo -> corp 1,100,000 (sales TI only, missing purchase TI & transfer!)
+  fs.writeFileSync(path.join(ws, 'inbox', 'solo', '홈택스_세금계산서_매출_2026-10.csv'),
+    '작성일자,승인번호,공급자사업자등록번호,상호,공급받는자사업자등록번호,상호,공급가액,세액,합계금액\n' +
+    '2026-10-10,20261010-1,111-22-33333,김대표 스튜디오,444-55-66666,주식회사 넥스트랩,2000000,200000,2200000\n' +
+    '2026-10-20,20261020-2,111-22-33333,김대표 스튜디오,444-55-66666,주식회사 넥스트랩,1000000,100000,1100000\n');
+  fs.writeFileSync(path.join(ws, 'inbox', 'corp', '홈택스_세금계산서_매입_2026-10.csv'),
+    '작성일자,승인번호,공급자사업자등록번호,상호,공급받는자사업자등록번호,상호,공급가액,세액,합계금액\n' +
+    '2026-10-10,20261010-1,111-22-33333,김대표 스튜디오,444-55-66666,주식회사 넥스트랩,2000000,200000,2200000\n');
+
+  // Solo bank: receives 2,200,000 from corp + YouTube AdSense foreign payout
+  fs.writeFileSync(path.join(ws, 'inbox', 'solo', '은행_개인_2026-10.csv'),
+    '계좌번호: 110-111-111111\n거래일자,내용,출금액,입금액,잔액\n' +
+    '2026-10-12,주식회사 넥스트랩,0,2200000,5200000\n' +
+    '2026-10-22,GOOGLE ADSENSE YOUTUBE,0,3500000,8700000\n');
+
+  // Corp bank: pays 2,200,000 to solo (matches TI), pays 4,000,000 to 김대표 급여 (labeled payroll -> no 가지급금 flag),
+  // AND transfers 5,000,000 to 김대표 (unlabeled -> triggers DIRECTOR_DRAW_RISK!)
+  fs.writeFileSync(path.join(ws, 'inbox', 'corp', '은행_법인_2026-10.csv'),
+    '계좌번호: 220-222-222222\n거래일자,내용,출금액,입금액,잔액\n' +
+    '2026-10-12,김대표 스튜디오,2200000,0,17800000\n' +
+    '2026-10-25,김대표 급여,4000000,0,13800000\n' +
+    '2026-10-27,김대표,5000000,0,8800000\n');
+
+  assert.equal(cli('import', '--ws', ws).status, 0);
+  const {close} = await import('../lib/report.mjs');
+  const c = close(ws, '2026-10', {today: '2026-11-05'});
+
+  assert.equal(c.intercompany.invoices.length, 2);
+  assert.equal(c.intercompany.invoices.filter((x) => x.status === 'matched').length, 1);
+  assert.equal(c.intercompany.invoices.filter((x) => x.status === 'one_sided').length, 1);
+  assert.equal(c.flagCount.INTERCO_MATCHED, 2); // sales + purchase both marked matched
+  assert.equal(c.flagCount.INTERCO_UNMATCHED, 1);
+  assert.equal(c.flagCount.DIRECTOR_DRAW_RISK, 1); // only the unlabeled 5M draw, NOT the labeled 4M 급여!
+  assert.equal(c.flagCount.FOREIGN_INCOME_ZERO_VAT, 1);
+
+  // Corp bank spend counts the matched 2,200,000 intercompany invoice payment as real expense, not INTERNAL
+  const corpSum = c.summary.find((s) => s.entity === 'corp');
+  const soloSum = c.summary.find((s) => s.entity === 'solo');
+  assert.equal(corpSum.bank, 2200000);
+  assert.equal(soloSum.income, 2200000 + 3500000);
+
+  // Strategy CLI & output checks
+  const stRes = cli('strategy', '2026-10', '--ws', ws, '--today', '2026-11-05');
+  assert.equal(stRes.status, 0, stRes.stderr);
+  for (const w of ['개인사업자 + 1인 법인 동시 대표', '개인+법인 3대 소득 채널 점검', '법인→대표', '해외 매출 영세율', '연구·인력개발비']) {
+    assert.ok(stRes.stdout.includes(w), w);
+  }
+  assert.doesNotMatch(stRes.stdout, /절세액|아낄 수 있|줄어듭니다|돌려받|절세 보장|무조건|확실히/);
+  const stMd = fs.readFileSync(c.strategyMd, 'utf8');
+  assert.match(stMd, /상법 제398조/);
+  assert.match(stMd, /법인세법 제52조/);
+  assert.match(stMd, /국민건강보험법 제69조/);
+  assert.match(stMd, /부가가치세법 제24조/);
+
+  // Package includes 05_절세전략_세무사질문.md and passes privacy scan
+  const pk = cli('package', '2026-10', '--entity', 'corp', '--ws', ws);
+  assert.equal(pk.status, 0, pk.stderr + pk.stdout);
+  assert.ok(fs.existsSync(path.join(ws, 'out', '세무사_전달_주식회사_넥스트랩_2026-10', '05_절세전략_세무사질문.md')));
+
+  // ELDO handoff script generator & company shortcut
+  const {handoffScript} = await import('../lib/eldo.mjs');
+  const sc = handoffScript({siteName: '홈택스', url: 'https://www.hometax.go.kr', spaceTitle: '세무회계 AI 에이전트 · 홈택스', stopMessage: '로그인은 직접 해 주세요'});
+  assert.match(sc, /createTaskSpace/);
+  assert.match(sc, /task\.handOff/);
+  const kbHand = cli('handoff', 'kb');
+  assert.equal(kbHand.status, 0);
+  assert.match(kbHand.stdout, /KB국민카드 로그인은 직접 해요/);
 });
